@@ -1,11 +1,12 @@
 // solitari.js — Fase 1 (plan.md, apartado 2 "Solitario")
 // Capa de LÓGICA pura del solitario: apostar y la recarga de +10 cada 10 minutos.
+// La usa la página del solitario (components/solitari_page.js, fase 2).
 // El tiempo (ara, ultima) son milisegundos (Date.now() o Date.parse(...)) que llegan por parámetro.
 import { haEncertat } from "./grafic.js";
 import { QUANTITATS } from "./regles.js";
 
 export {
-  validarApostaSolitari, apostarSolitari, calcularRecarrega, tempsFinsRecarrega, formatarTemps,
+  validarApostaSolitari, apostarSolitari, calcularRecarrega, aplicarRecarrega, tempsFinsRecarrega, formatarTemps,
   RECARREGA, INTERVAL_RECARREGA
 }
 
@@ -54,6 +55,14 @@ function calcularRecarrega(saldo, ultima, ara) {
     saldo: saldo + recarregues * RECARREGA,
     ultima: ultima + recarregues * INTERVAL_RECARREGA,
   };
+}
+
+// [Solitario] aplicarRecarrega(): lo mismo que calcularRecarrega() pero con el jugador entero
+//   ({ saldo, encerts, jugades, ultima }) → jugador NUEVO con saldo y ultima al día.
+//   → llama a:   calcularRecarrega() (este fichero)
+//   ← se usa en: la cuenta atrás y el final de cada apuesta (components/solitari_page.js)
+function aplicarRecarrega(jugador, ara) {
+  return { ...jugador, ...calcularRecarrega(jugador.saldo, jugador.ultima, ara) };
 }
 
 // [Solitario] tempsFinsRecarrega(): milisegundos que faltan para el próximo +10.

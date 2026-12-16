@@ -1,0 +1,8 @@
+@use "bootstrap/scss/bootstrap";
+
+// Gráfico del solitario: que ocupe todo el ancho de la tarjeta
+.grafic svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}

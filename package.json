@@ -14,5 +14,10 @@
     "@vitest/coverage-v8": "^5.1.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "bootstrap": "^6.0.0-alpha.2",
+    "rxjs": "^7.8.2",
+    "sass": "^1.109.0"
   }
 }

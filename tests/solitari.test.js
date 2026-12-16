@@ -1,7 +1,7 @@
 // Tests de src/joc/solitari.js — apuesta y recarga del solitario (plan.md, apartado 2)
 import { describe, it, expect } from "vitest";
 import {
-  validarApostaSolitari, apostarSolitari, calcularRecarrega, tempsFinsRecarrega, formatarTemps,
+  validarApostaSolitari, apostarSolitari, calcularRecarrega, aplicarRecarrega, tempsFinsRecarrega, formatarTemps,
   INTERVAL_RECARREGA,
 } from "../src/joc/solitari.js";
 
@@ -85,5 +85,18 @@ describe("tempsFinsRecarrega y formatarTemps", () => {
     expect(formatarTemps(999)).toBe("0:01");
     expect(formatarTemps(61000)).toBe("1:01");
     expect(formatarTemps(INTERVAL_RECARREGA)).toBe("10:00");
+  });
+});
+
+describe("aplicarRecarrega", () => {
+  it("aplica la recarga al jugador entero y conserva aciertos y jugadas", () => {
+    const amb = { saldo: 0, encerts: 4, jugades: 9, ultima: 0 };
+    expect(aplicarRecarrega(amb, 35 * MINUT)).toEqual({ saldo: 30, encerts: 4, jugades: 9, ultima: 30 * MINUT });
+  });
+
+  it("no modifica el jugador recibido", () => {
+    const congelat = Object.freeze({ saldo: 0, encerts: 0, jugades: 0, ultima: 0 });
+    aplicarRecarrega(congelat, 20 * MINUT);
+    expect(congelat.saldo).toBe(0);
   });
 });

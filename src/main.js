@@ -9,19 +9,38 @@
                                                     aplicarJugada, resoldrePosicions,
                                                     comptarCaselles, partidaAcabada, getGuanyador)
        Solitario             → src/joc/solitari.js (validarApostaSolitari, apostarSolitari,
-                                                    calcularRecarrega, tempsFinsRecarrega, formatarTemps)
+                                                    calcularRecarrega, aplicarRecarrega,
+                                                    tempsFinsRecarrega, formatarTemps)
        Rankings              → src/joc/ranking.js  (getRankingSolitari, getRanking1v1)
        Tests                 → tests/*.test.js     (npm run coverage → 100 %)
-  2. Solitario jugable sin login              → (PENDIENTE: fase 2)
+  2. Solitario jugable sin login (FASE 2, HECHA)
+       Arranque              → src/main.js (navbar + hashchange → router)
+       Rutas                 → src/router.js case "#/solitari" → appDivSubject → #app
+       Menú                  → src/components/navbar.js (navbar)
+       Gráfico SVG           → src/components/grafic.js (graficSvg, graficCard)
+       Página del solitario  → src/components/solitari_page.js (solitariPage, apostar,
+                                                    jugadorSubject, cuenta atrás con interval)
   3. Registro, login y guardar el solitario   → (PENDIENTE: fase 3)
   4. Prueba del WebSocket                     → (PENDIENTE: fase 4)
   5. 1 vs 1 completo                          → (PENDIENTE: fase 5)
   6. Página principal y rankings              → (PENDIENTE: fase 6)
   7. GitHub, hook, Vercel y README            → (PENDIENTE: fase 7)
 */
-import "./style.css";
+// main.js — Fase 2. Solo arranca: pone la navbar y conecta el hash con el router.
+import "./style.scss";
+import * as bootstrap from "bootstrap";
+import { navbar } from "./components/navbar";
+import { router } from "./router";
 
 document.addEventListener("DOMContentLoaded", () => {
-  // De momento solo hay lógica (fase 1). La interfaz llega en la fase 2.
-  document.querySelector("#app").innerHTML = "<h1>Parqué</h1><p>Fase 1: lógica del juego (npm test).</p>";
+  // 1. Poner la navbar
+  document.querySelector("#navbar").append(navbar());
+
+  // 2. Cada vez que cambie el hash, que el router decida qué enseñar
+  window.addEventListener("hashchange", () => {
+    router(window.location.hash);
+  });
+
+  // 3. Al abrir la página, enseñar lo que toque (sin hash → solitario)
+  router(window.location.hash || "#/solitari");
 });
