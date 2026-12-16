@@ -5,7 +5,7 @@ Juego de trading ficticio. Ves un gráfico, abres un **long** (apuestas a que su
 - Frontend: JavaScript vanilla con Vite, Bootstrap 6, SCSS y RxJS.
 - Backend: Supabase **sin SDK**. Todo se hace con `fetch` y con `WebSocket` a pelo.
 - Repositorio: https://github.com/quiquealonso/parque
-- Despliegue: Vercel (el enlace se añade al desplegar).
+- Despliegue: https://parque-three.vercel.app
 
 ---
 
@@ -158,6 +158,7 @@ Las funciones de `src/joc` son **puras**: reciben el tiempo (`ara`) y el azar po
 | Tests unitarios | `npm test` | 122 tests: toda la lógica del juego y la comunicación con el servidor |
 | Coverage | `npm run coverage` | **100 %** de statements, branches, functions y lines en `src/joc` y `src/services`. Si baja del 100 %, el comando falla |
 | Integración | `npm run test:integracio` | El código real contra el Supabase real: login, crear partida, unirse, WebSocket, dos jugadas a la vez, final y rankings. Lo que crea, lo borra |
+| Ensayo de carga | `npm run test:integracio` (`integracio/assaig.test.js`) | 5 partidas a la vez (10 jugadores con su WebSocket) jugando 3 veces más rápido de lo que dejan las reglas: no se pierde ni se pisa ninguna jugada y el final se guarda una sola vez |
 
 - **Lógica (`src/joc`):** se prueban los gráficos con semilla, el 70 % de aciertos siguiendo la tendencia y todas las reglas. Por ejemplo: dos jugadas en la misma casilla, robo acertado (+10), robo fallado (-5), robo con una apuesta menor, saldo insuficiente, jugada fuera de tiempo, empate por saldo y por casillas, y recarga después de varias horas. Se comprueba también que **nunca se modifica el estado recibido** (los objetos se congelan con `Object.freeze` en los tests).
 - **Servidor (`src/services`):**
@@ -199,5 +200,5 @@ En el solitario, el resultado de cada apuesta se guarda **antes** de la animaci�
 
 ## 8. Entrega
 - Enlace al repositorio: https://github.com/quiquealonso/parque
-- Enlace a Vercel: *(se añade al desplegar)*
+- Enlace a Vercel: https://parque-three.vercel.app
 - Captura de los tests (`npm test`) y del coverage (`npm run coverage`).

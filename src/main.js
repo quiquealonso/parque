@@ -54,6 +54,9 @@
        Hook pre-push          → .githooks/pre-push (npm run coverage) + scripts/instalar-hook.js (prepare)
        Vercel                 → vercel.json (buildCommand: npm run coverage && npm run build)
        README                 → README.md (reglas, base de datos, registro, tests)
+       Desplegado             → https://parque-three.vercel.app
+  8. Ensayo con varios jugadores (FASE 8: parte automática hecha)
+       Ensayo de carga        → integracio/assaig.test.js (5 partidas a la vez, 10 WebSocket)
 */
 // main.js — Fases 2 a 7. Solo arranca: pone la navbar y conecta el hash con el router.
 import "./style.scss";

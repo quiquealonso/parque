@@ -1,5 +1,29 @@
 # Pruebas — Parqué
 
+## 2026-12-16 22:30 — Despliegue (fase 7) y ensayo con varios jugadores (fase 8)
+### Probado
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Build en Vercel | log del despliegue `EUz5dqyfX` | ✅ `npm run coverage` (100 % en todo) se ejecuta ANTES de `vite build`; estado Ready |
+| Web publicada | https://parque-three.vercel.app | ✅ solitario carga, consola sin errores, 404 y `#/inici` → `#/login` |
+| Variables de entorno en producción | bundle publicado + `/auth/v1/settings` y `/rest/v1/jugadors` | ✅ proyecto correcto, clave de rol `anon` (no service_role), 200 y 200, "Confirm email" desactivado |
+| Claves en GitHub | `git grep` en TODO el historial | ✅ ni `.env`, ni JWT, ni el id del proyecto (solo los `...` de ejemplo de CLAUDE.md) |
+| Ensayo: 5 partidas a la vez (10 jugadores, 10 WebSocket) | `integracio/assaig.test.js`, 6 ejecuciones | ✅ 480 jugadas intentadas, ~50 % guardadas y el resto rechazadas por reglas; versio y jugades cuadran SIEMPRE; final guardado una sola vez; saldo ≥ 0 |
+| Latencia de Supabase durante el ensayo | fetch medido | PATCH mediana 184 ms (p90 210 ms); GET mediana 180 ms |
+| Integración completa | `npm run test:integracio` | ✅ 3 ficheros, 8 tests |
+
+### Problemas detectados
+- Con 2 jugadores escribiendo sin pausa, a veces se agotan los 3 reintentos ("El rival s'ha avançat massa vegades"). No se pierde nada: la jugada se rechaza con aviso, como dice el plan.
+- El primer ensayo era más pesimista que la app: cada jugador reintentaba con su copia vieja de la partida.
+
+### Arreglado
+- El ensayo juega como la página real: con la última fila que le llega por el WebSocket (como `rebre()`).
+- Resultado a 3 veces la velocidad humana: 1 "massa vegades" de 480 jugadas (0,2 %). Se mantiene el máximo de 3 intentos del plan.
+
+### Lo que tienes que hacer tú
+- Ensayo con personas antes de la demo: 3 o 4 parejas con cuentas distintas jugando a la vez en https://parque-three.vercel.app.
+- Capturas de `npm test` y `npm run coverage` para la entrega.
+
 ## 2026-12-16 22:00 — Fase 7 (GitHub, hook, Vercel y README)
 ### Probado
 | Qué | Cómo | Resultado |
