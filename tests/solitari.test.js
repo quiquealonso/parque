@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   validarApostaSolitari, apostarSolitari, calcularRecarrega, aplicarRecarrega, tempsFinsRecarrega, formatarTemps,
+  nouJugadorSolitari, filaAJugador, jugadorAFila,
   INTERVAL_RECARREGA,
 } from "../src/joc/solitari.js";
 
@@ -98,5 +99,23 @@ describe("aplicarRecarrega", () => {
     const congelat = Object.freeze({ saldo: 0, encerts: 0, jugades: 0, ultima: 0 });
     aplicarRecarrega(congelat, 20 * MINUT);
     expect(congelat.saldo).toBe(0);
+  });
+});
+
+describe("nouJugadorSolitari, filaAJugador y jugadorAFila", () => {
+  it("un jugador nuevo empieza con 100 y la recarga contando desde ara", () => {
+    expect(nouJugadorSolitari(5000)).toEqual({ saldo: 100, encerts: 0, jugades: 0, ultima: 5000 });
+  });
+
+  it("fila de Supabase → jugador (la fecha pasa a milisegundos)", () => {
+    const fila = { id: "a", nom: "Anna", saldo: 70, encerts: 3, jugades: 8, ultima_recarrega: "2026-12-16T10:00:00+00:00" };
+    expect(filaAJugador(fila)).toEqual({ saldo: 70, encerts: 3, jugades: 8, ultima: Date.parse("2026-12-16T10:00:00Z") });
+  });
+
+  it("jugador → fila para el PATCH (ida y vuelta da lo mismo)", () => {
+    const jugador = { saldo: 70, encerts: 3, jugades: 8, ultima: Date.parse("2026-12-16T10:00:00Z") };
+    const fila = jugadorAFila(jugador);
+    expect(fila).toEqual({ saldo: 70, encerts: 3, jugades: 8, ultima_recarrega: "2026-12-16T10:00:00.000Z" });
+    expect(filaAJugador(fila)).toEqual(jugador);
   });
 });

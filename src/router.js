@@ -1,10 +1,11 @@
-// router.js — Fase 2 (plan.md, apartado 6 "Páginas")
+// router.js — Fases 2 y 3 (plan.md, apartado 6 "Páginas")
 // Decide QUÉ se enseña según el hash. Solo pinta en #app a través de appDivSubject.
-// Fase 2: solo existe #/solitari. Login, register, inici, partida y ranking llegan después.
+// Fase 3: #/solitari, #/login y #/register. Inici, partida y ranking llegan después.
 export { router }
 
 import { Subject } from "rxjs";
 import { solitariPage } from "./components/solitari_page";
+import { loginCard, registerCard } from "./components/register";
 
 // ── 1. Lo que se ve en #app ─────────────────────────────
 const appDivSubject = new Subject();
@@ -20,13 +21,21 @@ appDivSubject.subscribe((content) => {
 const solitari = solitariPage();
 
 // ── 3. El router: solo decide QUÉ se enseña ─────────────
-// [Fase 2] router(): según el hash, manda un elemento a appDivSubject.
+// [Fases 2-3] router(): según el hash, manda un elemento a appDivSubject.
 //   → llama a:   appDivSubject.next()
 //   ← se usa en: main.js (hashchange y al arrancar)
 function router(hash) {
   switch (hash) {
     case "#/solitari":
       appDivSubject.next(solitari);
+      break;
+
+    case "#/login":
+      appDivSubject.next(loginCard());
+      break;
+
+    case "#/register":
+      appDivSubject.next(registerCard());
       break;
 
     default:

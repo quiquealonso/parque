@@ -1,13 +1,14 @@
-// solitari_page.js — Fase 2 (plan.md, apartado 2 "Solitario")
+// solitari_page.js — Fases 2 y 3 (plan.md, apartado 2 "Solitario")
 // Componente: la página del solitario. Crea su div, engancha sus listeners y lo DEVUELVE.
 // Sin login: el estado vive en memoria (jugadorSubject); al recargar la página se pierde.
-// En la fase 3, con login, se cargará y guardará en la tabla "jugadors".
+// Con login (fase 3): se carga de la tabla "jugadors" y se guarda después de cada apuesta y recarga.
 import { BehaviorSubject, interval, startWith } from "rxjs";
 import { generarLlavors, seguentLlavor, PASSOS_FUTURS } from "../joc/grafic.js";
-import { SALDO_INICIAL } from "../joc/regles.js";
 import {
   validarApostaSolitari, apostarSolitari, aplicarRecarrega, tempsFinsRecarrega, formatarTemps,
+  nouJugadorSolitari, filaAJugador, jugadorAFila,
 } from "../joc/solitari.js";
+import { getTable, patchTable, sessioSubject, TAULA_JUGADORS } from "../services/supaservice.js";
 import { graficSvg, graficCard } from "./grafic.js";
 
 export { solitariPage, jugadorSubject }
@@ -16,9 +17,7 @@ const NUM_GRAFICS = 4;
 const VELOCITAT = 220;   // ms por paso futuro: 9 pasos ≈ 2 s
 
 // Estado del jugador: quien esté suscrito (la cabecera de la página) se repinta solo.
-const jugadorSubject = new BehaviorSubject({
-  saldo: SALDO_INICIAL, encerts: 0, jugades: 0, ultima: Date.now(),
-});
+const jugadorSubject = new BehaviorSubject(nouJugadorSolitari(Date.now()));
 
 // [Fase 2] esperar(): promesa que se resuelve pasados "ms" milisegundos (para la animación).
 //   → llama a:   setTimeout
@@ -27,8 +26,38 @@ function esperar(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// [Fase 2] solitariPage(): crea la página entera y la DEVUELVE (no la pinta).
-//   → llama a:   graficCard() (components/grafic.js), apostar() (este fichero),
+// [Fase 3] guardar(): con login, PATCH de la fila del jugador. Sin login no hace nada.
+//   No se espera (no bloquea el juego); si falla, solo se avisa en la consola.
+//   → llama a:   patchTable() (services/supaservice.js), jugadorAFila() (src/joc/solitari.js)
+//   ← se usa en: apostar() y la cuenta atrás (solitariPage, este fichero)
+function guardar(jugador) {
+  const userId = sessioSubject.getValue();
+  if (!userId) return;
+  patchTable(TAULA_JUGADORS, userId, JSON.stringify(jugadorAFila(jugador)))
+    .catch((error) => console.error("Error guardant el solitari:", error));
+}
+
+// [Fase 3] carregarJugador(): al cambiar la sesión, pone en jugadorSubject el jugador que toca.
+//   Con login → su fila de "jugadors" (con la recarga del tiempo que ha estado fuera).
+//   Sin login (o logout) → jugador nuevo con 100.
+//   → llama a:   getTable() (services/supaservice.js), filaAJugador(), aplicarRecarrega(),
+//                nouJugadorSolitari() (src/joc/solitari.js)
+//   ← se usa en: sessioSubject.subscribe (solitariPage, este fichero)
+async function carregarJugador(userId) {
+  if (!userId) {
+    jugadorSubject.next(nouJugadorSolitari(Date.now()));
+    return;
+  }
+  try {
+    const files = await getTable(TAULA_JUGADORS, { id: `eq.${userId}` });
+    if (files.length) jugadorSubject.next(aplicarRecarrega(filaAJugador(files[0]), Date.now()));
+  } catch (error) {
+    console.error("Error carregant el solitari:", error);
+  }
+}
+
+// [Fases 2-3] solitariPage(): crea la página entera y la DEVUELVE (no la pinta).
+//   → llama a:   graficCard() (components/grafic.js), apostar(), guardar(), carregarJugador() (este fichero),
 //                aplicarRecarrega(), tempsFinsRecarrega(), formatarTemps() (src/joc/solitari.js)
 //   ← se usa en: router.js (se crea una vez y se enseña en case "#/solitari")
 function solitariPage() {
@@ -40,6 +69,7 @@ function solitariPage() {
       <div>Encerts: <span id="encerts"></span> / <span id="jugades"></span></div>
       <div id="recarrega" class="fg-3"></div>
     </div>
+    <p id="avisLogin" class="fg-3 mb-2">Sense login no es guarda res. <a href="#/login">Entra</a> o <a href="#/register">registra't</a> per guardar el saldo.</p>
     <div class="hstack gap-2 mb-3">
       <span>Quantitat:</span>
       <div class="btn-group" role="group" aria-label="Quantitat">
@@ -61,6 +91,7 @@ function solitariPage() {
   const encertsSpan = pagina.querySelector("#encerts");
   const jugadesSpan = pagina.querySelector("#jugades");
   const recarregaDiv = pagina.querySelector("#recarrega");
+  const avisLogin = pagina.querySelector("#avisLogin");
   const missatge = pagina.querySelector("#missatge");
   const graficsDiv = pagina.querySelector("#grafics");
 
@@ -80,16 +111,25 @@ function solitariPage() {
     jugadesSpan.textContent = jugador.jugades;
   });
 
-  // 4. Cuenta atrás del +10: cada segundo se aplica la recarga y se pinta lo que falta
+  // 4. Sesión (fase 3): al hacer login / logout se carga el jugador que toca
+  sessioSubject.subscribe((userId) => {
+    avisLogin.hidden = Boolean(userId);
+    carregarJugador(userId);
+  });
+
+  // 5. Cuenta atrás del +10: cada segundo se aplica la recarga y se pinta lo que falta
   interval(1000).pipe(startWith(0)).subscribe(() => {
     const ara = Date.now();
     const jugador = jugadorSubject.getValue();
     const nou = aplicarRecarrega(jugador, ara);
-    if (nou.saldo !== jugador.saldo) jugadorSubject.next(nou);
+    if (nou.saldo !== jugador.saldo) {
+      jugadorSubject.next(nou);
+      guardar(nou);
+    }
     recarregaDiv.textContent = `Pròxim +10 en ${formatarTemps(tempsFinsRecarrega(nou.ultima, ara))}`;
   });
 
-  // 5. Clic en Long / Short (un solo listener para todas las tarjetas)
+  // 6. Clic en Long / Short (un solo listener para todas las tarjetas)
   graficsDiv.addEventListener("click", async (event) => {
     const boto = event.target.closest("button[data-tipus]");
     if (!boto || apostant) return;
@@ -108,11 +148,11 @@ function solitariPage() {
     }
   });
 
-  // [Fase 2] apostar(): una apuesta completa: valida, descuenta, anima 2 s y suma el resultado.
+  // [Fases 2-3] apostar(): una apuesta completa: valida, guarda, descuenta, anima 2 s y suma el resultado.
   //   Devuelve el resultado o null si no vale (y lo explica en #missatge).
   //   → llama a:   validarApostaSolitari(), apostarSolitari(), aplicarRecarrega() (src/joc/solitari.js),
-  //                graficSvg() (components/grafic.js), esperar() (este fichero)
-  //   ← se usa en: el clic en Long / Short (punto 5)
+  //                guardar(), esperar() (este fichero), graficSvg() (components/grafic.js)
+  //   ← se usa en: el clic en Long / Short (punto 6)
   async function apostar(index, tipus, quantitat) {
     const jugador = jugadorSubject.getValue();
     // 1. ¿Vale la apuesta?
@@ -124,8 +164,10 @@ function solitariPage() {
       return null;
     }
 
-    // 2. El resultado sale de la semilla (ya se sabe), pero se enseña poco a poco
+    // 2. El resultado sale de la semilla (ya se sabe) y se GUARDA YA:
+    //    así recargar la página a media animación no sirve para hacer trampa.
     const resultat = apostarSolitari(jugador, llavors[index], tipus, quantitat);
+    guardar(aplicarRecarrega(resultat.jugador, Date.now()));
     jugadorSubject.next({ ...jugador, saldo: jugador.saldo - quantitat });   // al abrir se descuenta
     graficsDiv.querySelectorAll("button").forEach((b) => (b.disabled = true));
     missatge.textContent = `${tipus.toUpperCase()} de ${quantitat} al gràfic ${index + 1}...`;

@@ -6,6 +6,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["tests/**/*.test.js"],
+    // Claves falsas: los tests NUNCA llaman al Supabase real (fetch va simulado)
+    env: {
+      VITE_SUPABASE_URL: "https://test.supabase.co",
+      VITE_SUPABASE_KEY: "anon-key-test",
+    },
     coverage: {
       provider: "v8",
       include: ["src/joc/**/*.js", "src/services/**/*.js"],

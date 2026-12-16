@@ -1,10 +1,13 @@
-// navbar.js — Fase 2 (plan.md, apartado 6 "Páginas")
+// navbar.js — Fases 2 y 3 (plan.md, apartado 6 "Páginas")
 // Componente: crea el menú y lo DEVUELVE. Lo pone main.js en #navbar.
-// En la fase 3 se añaden Login / Register; en la 6, Inici y Ranking.
+// Es reactivo a la sesión: sin login enseña Login/Registre; con login, Sortir.
+// En la fase 6 se añaden Inici y Rànquing.
+import { sessioSubject, logout } from "../services/supaservice.js";
+
 export { navbar }
 
-// [Fase 2] navbar(): menú con los enlaces (href="#/..." → hashchange → router).
-//   → llama a:   nada
+// [Fases 2-3] navbar(): menú con los enlaces (href="#/..." → hashchange → router).
+//   → llama a:   sessioSubject.subscribe(), logout() (services/supaservice.js)
 //   ← se usa en: main.js (DOMContentLoaded)
 function navbar() {
   const template = `
@@ -23,6 +26,11 @@ function navbar() {
           <ul class="nav navbar-nav me-auto">
             <li class="nav-item"><a class="nav-link" href="#/solitari">Solitari</a></li>
           </ul>
+          <ul class="nav navbar-nav">
+            <li class="nav-item sense-login"><a class="nav-link" href="#/login">Login</a></li>
+            <li class="nav-item sense-login"><a class="nav-link" href="#/register">Registre</a></li>
+            <li class="nav-item amb-login"><a class="nav-link" href="#/solitari" id="logout">Sortir</a></li>
+          </ul>
         </div>
       </dialog>
     </div>
@@ -30,5 +38,16 @@ function navbar() {
 
   const divNav = document.createElement("div");
   divNav.innerHTML = template;
-  return divNav.firstElementChild;
+  const navElement = divNav.firstElementChild;
+
+  // 1. Enseñar unos enlaces u otros según haya sesión
+  sessioSubject.subscribe((userId) => {
+    navElement.querySelectorAll(".sense-login").forEach((li) => (li.hidden = Boolean(userId)));
+    navElement.querySelectorAll(".amb-login").forEach((li) => (li.hidden = !userId));
+  });
+
+  // 2. Sortir: borra la sesión (el href ya lleva a #/solitari)
+  navElement.querySelector("#logout").addEventListener("click", () => logout());
+
+  return navElement;
 }

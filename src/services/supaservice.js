@@ -1,0 +1,146 @@
+// supaservice.js — Fase 3 (plan.md, apartados 4 "Base de datos" y 6 "Páginas")
+// Capa de DATOS: TODO lo de Supabase va aquí, con fetch a pelo (sin SDK).
+// REST (tablas), Auth (registro, login) y el estado de la sesión (sessioSubject).
+import { BehaviorSubject } from "rxjs";
+
+export {
+  getTable, insertTable, patchTable, register, login, logout, getOrCreateJugador, sessioSubject,
+  TAULA_JUGADORS, TAULA_PARTIDES,
+}
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY;
+
+// Nombres de las tablas: SOLO aquí. El resto del código usa estas constantes.
+const TAULA_JUGADORS = "jugadors";
+const TAULA_PARTIDES = "partides";
+
+// Sesión: el id del usuario con login, o null. Quien se suscribe (navbar, solitario) se entera
+// de cada login / logout. Al arrancar, si había token guardado, se sigue con la sesión.
+const sessioSubject = new BehaviorSubject(localStorage.getItem("userId"));
+
+// [Fase 3] headers(): las cabeceras de siempre. Con login, el token; sin login, la anon key.
+//   → llama a:   localStorage
+//   ← se usa en: getTable(), insertTable(), patchTable() (este fichero)
+function headers() {
+  return {
+    apikey: SUPABASE_KEY,
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${localStorage.getItem("token") || SUPABASE_KEY}`,
+  };
+}
+
+// [Fase 3] comprovarResposta(): si Supabase dice que no, lanza el error.
+//   401 = token caducado o mal → se cierra la sesión y se va a #/login (plan.md, apartado 6).
+//   → llama a:   logout() (este fichero)
+//   ← se usa en: todas las funciones con fetch (este fichero)
+async function comprovarResposta(response) {
+  if (response.status === 401) {
+    logout();
+    location.hash = "#/login";
+  }
+  if (!response.ok) {
+    throw new Error(`Error Supabase ${response.status}: ${await response.text()}`);
+  }
+}
+
+// [Fase 3] getTable(): GET de una tabla con filtros de PostgREST → array de filas.
+//   getTable("jugadors", { id: `eq.${id}` })
+//   → llama a:   fetch, headers(), comprovarResposta() (este fichero)
+//   ← se usa en: getOrCreateJugador() (este fichero) y solitari_page.js (cargar el saldo)
+async function getTable(table, params = {}) {
+  const query = new URLSearchParams({ select: "*", ...params });
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, { headers: headers() });
+  await comprovarResposta(response);
+  return response.json();
+}
+
+// [Fase 3] insertTable(): POST de una fila. El body llega YA en JSON (stringify en quien llama).
+//   Devuelve un array con la fila creada (Prefer: return=representation).
+//   → llama a:   fetch, headers(), comprovarResposta() (este fichero)
+//   ← se usa en: getOrCreateJugador() (este fichero) y registerCard() (components/register.js)
+async function insertTable(table, data) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+    method: "POST",
+    headers: { ...headers(), Prefer: "return=representation" },
+    body: data,
+  });
+  await comprovarResposta(response);
+  return response.json();
+}
+
+// [Fase 3] patchTable(): PATCH de la fila con ese id. Devuelve un array con la fila cambiada.
+//   → llama a:   fetch, headers(), comprovarResposta() (este fichero)
+//   ← se usa en: guardar() (components/solitari_page.js)
+async function patchTable(table, id, data) {
+  const query = new URLSearchParams({ id: `eq.${id}` });
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    method: "PATCH",
+    headers: { ...headers(), Prefer: "return=representation" },
+    body: data,
+  });
+  await comprovarResposta(response);
+  return response.json();
+}
+
+// [Fase 3] guardarSessio(): el token y el id del usuario SIEMPRE a localStorage.
+//   → llama a:   localStorage
+//   ← se usa en: register() y login() (este fichero)
+function guardarSessio(resposta) {
+  localStorage.setItem("token", resposta.access_token);
+  localStorage.setItem("userId", resposta.user.id);
+}
+
+// [Fase 3] register(): alta en Supabase Auth. registerData = JSON { email, password, data: { nom } }.
+//   "Confirm email" está desactivado → la respuesta ya trae access_token y se entra directamente.
+//   Si algún día se activa, no trae token: quien llama avisa de que hay que confirmar el correo.
+//   → llama a:   fetch, comprovarResposta(), guardarSessio() (este fichero)
+//   ← se usa en: registerCard() (components/register.js)
+async function register(registerData) {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: registerData,
+  });
+  await comprovarResposta(response);
+  const registerResponse = await response.json();
+  if (registerResponse.access_token) guardarSessio(registerResponse);
+  return registerResponse;
+}
+
+// [Fase 3] login(): email + contraseña → token. loginData = JSON { email, password }.
+//   → llama a:   fetch, comprovarResposta(), guardarSessio() (este fichero)
+//   ← se usa en: loginCard() (components/register.js)
+async function login(loginData) {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: loginData,
+  });
+  await comprovarResposta(response);
+  const loginResponse = await response.json();
+  guardarSessio(loginResponse);
+  return loginResponse;
+}
+
+// [Fase 3] logout(): borra el token y avisa a los suscritos (sessio = null).
+//   → llama a:   localStorage, sessioSubject.next()
+//   ← se usa en: el botón "Sortir" (components/navbar.js) y comprovarResposta() con 401
+function logout() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("userId");
+  sessioSubject.next(null);
+}
+
+// [Fase 3] getOrCreateJugador(): la fila de "jugadors" del usuario; si no existe, la crea.
+//   (Un usuario que ya existía en el proyecto de clase no tiene fila todavía.)
+//   El nombre sale de los datos del registro o, si no hay, de la parte de antes de la @.
+//   → llama a:   getTable(), insertTable() (este fichero)
+//   ← se usa en: loginCard() y registerCard() (components/register.js)
+async function getOrCreateJugador(usuari) {
+  const files = await getTable(TAULA_JUGADORS, { id: `eq.${usuari.id}` });
+  if (files.length) return files[0];
+  const nom = usuari.user_metadata.nom || usuari.email.split("@")[0];
+  const noves = await insertTable(TAULA_JUGADORS, JSON.stringify({ id: usuari.id, nom }));
+  return noves[0];
+}

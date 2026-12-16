@@ -1,5 +1,31 @@
 # Pruebas — Parqué
 
+## 2026-12-16 19:45 — Fase 3 (registro, login y guardar el solitario)
+### Probado
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Tests (lógica + supaservice con fetch simulado) | `npm run coverage` | ✅ 89 tests, 100 % en src/joc y src/services |
+| GET partides / jugadors sin login | curl con la anon key | ✅ 200 `[]` (políticas solo para authenticated) |
+| Login del usuario de prueba | POST `/auth/v1/token?grant_type=password` | ✅ 200 con access_token |
+| getOrCreateJugador (1.er login) | GET `jugadors?id=eq.<id>` → POST | ✅ 200 `[]` → 201 con saldo 100 |
+| guardar() | PATCH `jugadors?id=eq.<id>` con el token | ✅ 200, fila cambiada; luego restaurada |
+| Token caducado/malo | GET con Bearer falso | ✅ 401 (la app hace logout y va a #/login) |
+| Login con contraseña mala (navegador) | formulario #/login | ✅ 400 invalid_credentials → "Email o contrasenya incorrectes." |
+| Navbar sin login | navegador | ✅ Login / Registre visibles, aviso "Sense login no es guarda res." |
+
+### Problemas detectados
+- Ninguno.
+
+### Sin probar
+- Login con el usuario de prueba **en el navegador**: no puedo leer TEST_PASSWORD para escribirlo. Las mismas peticiones se han probado con un script que lee el `.env`.
+- Registro real: no se crean usuarios nuevos para probar (CLAUDE.md, sección 16). Cubierto por los tests con fetch simulado.
+
+### Datos creados
+- La fila del usuario de prueba en `jugadors` (saldo 100). Es la que crearía la app en su primer login; se deja.
+
+### Lo que tienes que hacer tú
+- Nada para esta fase.
+
 ## 2026-12-16 19:20 — Fase 2 (solitario jugable sin login)
 ### Probado
 | Qué | Cómo | Resultado |

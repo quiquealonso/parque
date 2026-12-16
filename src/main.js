@@ -10,7 +10,8 @@
                                                     comptarCaselles, partidaAcabada, getGuanyador)
        Solitario             → src/joc/solitari.js (validarApostaSolitari, apostarSolitari,
                                                     calcularRecarrega, aplicarRecarrega,
-                                                    tempsFinsRecarrega, formatarTemps)
+                                                    tempsFinsRecarrega, formatarTemps,
+                                                    nouJugadorSolitari, filaAJugador, jugadorAFila)
        Rankings              → src/joc/ranking.js  (getRankingSolitari, getRanking1v1)
        Tests                 → tests/*.test.js     (npm run coverage → 100 %)
   2. Solitario jugable sin login (FASE 2, HECHA)
@@ -20,13 +21,21 @@
        Gráfico SVG           → src/components/grafic.js (graficSvg, graficCard)
        Página del solitario  → src/components/solitari_page.js (solitariPage, apostar,
                                                     jugadorSubject, cuenta atrás con interval)
-  3. Registro, login y guardar el solitario   → (PENDIENTE: fase 3)
+  3. Registro, login y guardar el solitario (FASE 3, HECHA)
+       Supabase (fetch)      → src/services/supaservice.js (getTable, insertTable, patchTable,
+                                                    register, login, logout, getOrCreateJugador,
+                                                    sessioSubject; 401 → logout + #/login)
+       Formularios           → src/components/register.js (loginCard, registerCard)
+                               → router.js case "#/login" y "#/register"
+       Menú según la sesión  → src/components/navbar.js (sessioSubject → Login/Registre o Sortir)
+       Guardar el solitario  → src/components/solitari_page.js (carregarJugador, guardar → PATCH jugadors)
+       Tests                 → tests/supaservice.test.js (fetch simulado, happy-dom)
   4. Prueba del WebSocket                     → (PENDIENTE: fase 4)
   5. 1 vs 1 completo                          → (PENDIENTE: fase 5)
   6. Página principal y rankings              → (PENDIENTE: fase 6)
   7. GitHub, hook, Vercel y README            → (PENDIENTE: fase 7)
 */
-// main.js — Fase 2. Solo arranca: pone la navbar y conecta el hash con el router.
+// main.js — Fases 2 y 3. Solo arranca: pone la navbar y conecta el hash con el router.
 import "./style.scss";
 import * as bootstrap from "bootstrap";
 import { navbar } from "./components/navbar";

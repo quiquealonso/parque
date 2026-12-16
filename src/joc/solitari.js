@@ -3,10 +3,11 @@
 // La usa la página del solitario (components/solitari_page.js, fase 2).
 // El tiempo (ara, ultima) son milisegundos (Date.now() o Date.parse(...)) que llegan por parámetro.
 import { haEncertat } from "./grafic.js";
-import { QUANTITATS } from "./regles.js";
+import { QUANTITATS, SALDO_INICIAL } from "./regles.js";
 
 export {
   validarApostaSolitari, apostarSolitari, calcularRecarrega, aplicarRecarrega, tempsFinsRecarrega, formatarTemps,
+  nouJugadorSolitari, filaAJugador, jugadorAFila,
   RECARREGA, INTERVAL_RECARREGA
 }
 
@@ -79,4 +80,36 @@ function tempsFinsRecarrega(ultima, ara) {
 function formatarTemps(ms) {
   const segons = Math.ceil(ms / 1000);
   return `${Math.floor(segons / 60)}:${String(segons % 60).padStart(2, "0")}`;
+}
+
+// [Fase 3] nouJugadorSolitari(): jugador del solitario recién empezado (sin login, o al hacer logout).
+//   → llama a:   nada
+//   ← se usa en: components/solitari_page.js (jugadorSubject)
+function nouJugadorSolitari(ara) {
+  return { saldo: SALDO_INICIAL, encerts: 0, jugades: 0, ultima: ara };
+}
+
+// [Fase 3] filaAJugador(): fila de la tabla "jugadors" → jugador del solitario.
+//   ultima_recarrega llega como texto (timestamptz) y aquí se pasa a milisegundos.
+//   → llama a:   Date.parse
+//   ← se usa en: cargar el saldo al hacer login (components/solitari_page.js)
+function filaAJugador(fila) {
+  return {
+    saldo: fila.saldo,
+    encerts: fila.encerts,
+    jugades: fila.jugades,
+    ultima: Date.parse(fila.ultima_recarrega),
+  };
+}
+
+// [Fase 3] jugadorAFila(): jugador del solitario → lo que se guarda en "jugadors" (PATCH).
+//   → llama a:   new Date(...).toISOString()
+//   ← se usa en: guardar() (components/solitari_page.js)
+function jugadorAFila(jugador) {
+  return {
+    saldo: jugador.saldo,
+    encerts: jugador.encerts,
+    jugades: jugador.jugades,
+    ultima_recarrega: new Date(jugador.ultima).toISOString(),
+  };
 }
