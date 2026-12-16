@@ -42,7 +42,7 @@ function missatgeJoin(id, token) {
 //   2. Después, cada UPDATE que llega por el WebSocket → next(fila nueva).
 //   3. Si se corta, reconecta solo. Al hacer unsubscribe() se cierra todo.
 //   → llama a:   WebSocket, urlRealtime(), missatgeJoin(), getTable() (supaservice.js)
-//   ← se usa en: la página de prueba #/proves (fase 4) y la de la partida (fase 5)
+//   ← se usa en: partidaPage() (components/partida_page.js)
 function escoltarPartida(id) {
   return new Observable((subscriber) => {
     const topic = `realtime:partida-${id}`;

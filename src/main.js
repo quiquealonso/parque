@@ -30,21 +30,30 @@
        Menú según la sesión  → src/components/navbar.js (sessioSubject → Login/Registre o Sortir)
        Guardar el solitario  → src/components/solitari_page.js (carregarJugador, guardar → PATCH jugadors)
        Tests                 → tests/supaservice.test.js (fetch simulado, happy-dom)
-  4. Prueba del WebSocket (FASE 4, HECHA)
+  4. Prueba del WebSocket (FASE 4, HECHA; la página #/proves se quitó en la fase 5)
        WebSocket sin SDK     → src/services/realtime.js (escoltarPartida: phx_join + heartbeat +
                                                     postgres_changes, reconexión y relectura con fetch)
        Borrar filas          → src/services/supaservice.js (deleteTable)
-       Página de prueba      → src/components/proves_realtime.js → router.js case "#/proves"
        Tests                 → tests/realtime.test.js (WebSocket simulado)
-  5. 1 vs 1 completo                          → (PENDIENTE: fase 5)
+  5. 1 vs 1 completo (FASE 5, HECHA)
+       Crear / esperar / unir → src/components/inici_page.js (iniciPage; lista con interval + switchMap)
+                               → services/supaservice.js (crearPartida, getPartidesEnEspera, unirsePartida)
+                               → router.js case "#/inici" (privada)
+       Jugar                  → src/components/partida_page.js (partidaPage: rebre, pintar, jugar, acabar)
+                               → services/realtime.js (escoltarPartida) + supaservice.js (guardarAmbVersio)
+                               → joc/regles.js (validarJugada, aplicarJugada, resoldrePosicions,
+                                                resultatFinal, passosMostrats)
+                               → router.js "#/partida/:id" (privada)
+       Tablero y marcador     → src/components/tauler.js (taulerHtml, marcadorHtml)
   6. Página principal y rankings              → (PENDIENTE: fase 6)
   7. GitHub, hook, Vercel y README            → (PENDIENTE: fase 7)
 */
-// main.js — Fases 2 a 4. Solo arranca: pone la navbar y conecta el hash con el router.
+// main.js — Fases 2 a 5. Solo arranca: pone la navbar y conecta el hash con el router.
 import "./style.scss";
 import * as bootstrap from "bootstrap";
 import { navbar } from "./components/navbar";
 import { router } from "./router";
+import { sessioSubject } from "./services/supaservice";
 
 document.addEventListener("DOMContentLoaded", () => {
   // 1. Poner la navbar
@@ -55,6 +64,6 @@ document.addEventListener("DOMContentLoaded", () => {
     router(window.location.hash);
   });
 
-  // 3. Al abrir la página, enseñar lo que toque (sin hash → solitario)
-  router(window.location.hash || "#/solitari");
+  // 3. Al abrir la página, enseñar lo que toque (sin hash: con login → inicio, sin login → solitario)
+  router(window.location.hash || (sessioSubject.getValue() ? "#/inici" : "#/solitari"));
 });

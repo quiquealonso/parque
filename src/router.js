@@ -1,12 +1,15 @@
-// router.js — Fases 2, 3 y 4 (plan.md, apartado 6 "Páginas")
+// router.js — Fases 2 a 5 (plan.md, apartado 6 "Páginas")
 // Decide QUÉ se enseña según el hash. Solo pinta en #app a través de appDivSubject.
-// Fases 3-4: #/solitari, #/login, #/register y #/proves (prueba del WebSocket). Inici, partida y ranking llegan después.
+// Rutas: #/solitari, #/login, #/register (públicas) y #/inici, #/partida/:id (con login). Ranking: fase 6.
+// Sin login, las rutas privadas llevan a #/login.
 export { router }
 
 import { Subject } from "rxjs";
 import { solitariPage } from "./components/solitari_page";
 import { loginCard, registerCard } from "./components/register";
-import { provesRealtime } from "./components/proves_realtime";
+import { iniciPage } from "./components/inici_page";
+import { partidaPage } from "./components/partida_page";
+import { sessioSubject } from "./services/supaservice";
 
 // ── 1. Lo que se ve en #app ─────────────────────────────
 const appDivSubject = new Subject();
@@ -22,10 +25,24 @@ appDivSubject.subscribe((content) => {
 const solitari = solitariPage();
 
 // ── 3. El router: solo decide QUÉ se enseña ─────────────
-// [Fases 2-4] router(): según el hash, manda un elemento a appDivSubject.
-//   → llama a:   appDivSubject.next()
+// [Fases 2-5] router(): según el hash, manda un elemento a appDivSubject.
+//   → llama a:   appDivSubject.next(), las páginas de components/
 //   ← se usa en: main.js (hashchange y al arrancar)
 function router(hash) {
+  // 1. Rutas privadas: sin login → #/login (el hashchange vuelve a llamar al router)
+  const privada = hash === "#/inici" || hash.startsWith("#/partida/");
+  if (privada && !sessioSubject.getValue()) {
+    window.location.hash = "#/login";
+    return;
+  }
+
+  // 2. Rutas con parámetro: #/partida/7
+  if (hash.startsWith("#/partida/")) {
+    appDivSubject.next(partidaPage(Number(hash.split("/")[2])));
+    return;
+  }
+
+  // 3. El resto
   switch (hash) {
     case "#/solitari":
       appDivSubject.next(solitari);
@@ -39,8 +56,8 @@ function router(hash) {
       appDivSubject.next(registerCard());
       break;
 
-    case "#/proves":                                       // fase 4: prueba del WebSocket
-      appDivSubject.next(provesRealtime());
+    case "#/inici":
+      appDivSubject.next(iniciPage());
       break;
 
     default:

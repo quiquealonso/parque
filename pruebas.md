@@ -1,5 +1,35 @@
 # Pruebas — Parqué
 
+## 2026-12-16 21:00 — Fase 5 (1 vs 1 completo)
+### Probado
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Tests unitarios (lógica + servicios simulados) | `npm run coverage` | ✅ 120 tests, 100 % en src/joc y src/services |
+| Crear partida y lista de espera | `npm run test:integracio` (código real contra Supabase) | ✅ sale en espera (jugador2 null, últimos 10 min) |
+| Unirse + otro intenta entrar después | PATCH `jugador2=is.null` | ✅ versio 1 con 2 jugadores; el segundo intento → [] → "Un altre jugador ha entrat abans" |
+| WebSocket en la partida | escoltarPartida + jugada | ✅ lectura inicial (versio 1) y la jugada llega (versio 2) |
+| Dos jugadas a la vez en la misma casilla | 2 × guardarAmbVersio con la misma versión | ✅ la 2.ª recibe [], relee → "Casella bloquejada" |
+| Jugada con versión vieja en otra casilla | guardarAmbVersio | ✅ relee y se guarda encima (versio 4), sin pisar la del rival |
+| Final guardado por los dos | resultatFinal + guardarAmbVersio ×2 | ✅ el 1.º guarda (acabada, guanyador, versio 5); el 2.º relee, ve acabada y no escribe |
+| Rutas privadas sin login | navegador `#/inici` | ✅ lleva a `#/login` |
+| #/inici y #/partida/:id | navegador (sesión sin token) | ✅ cargan sin errores; partida inexistente → aviso a los 5 s |
+| Tablero | navegador, estado de ejemplo | ✅ colores mía/rival, bloqueada y seleccionada |
+
+### Problemas detectados
+- Una partida inexistente se quedaba en "Carregant..." para siempre.
+
+### Arreglado
+- `partida_page.js`: si en 5 s no llega nada, avisa de que no existe o se ha cancelado.
+
+### Sin probar
+- Partida en el navegador con DOS usuarios reales (solo hay un usuario de prueba y no puedo escribir su contraseña). La lógica, el guardado con versión, el WebSocket y el final están probados con el código real contra Supabase.
+
+### Datos creados
+- Cada `npm run test:integracio` crea una partida y la borra al acabar.
+
+### Lo que tienes que hacer tú
+- Jugar una partida con dos cuentas (dos navegadores o una ventana de incógnito): crear en una, unirse en la otra, jugar 60 s.
+
 ## 2026-12-16 20:15 — Fase 4 (prueba del WebSocket)
 ### Probado
 | Qué | Cómo | Resultado |

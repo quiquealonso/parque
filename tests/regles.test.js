@@ -2,7 +2,8 @@
 import { describe, it, expect } from "vitest";
 import {
   crearEstat, afegirJugador, validarJugada, aplicarJugada, resoldrePosicions,
-  comptarCaselles, partidaAcabada, getGuanyador, DURADA_PARTIDA, DURADA_POSICIO,
+  comptarCaselles, partidaAcabada, getGuanyador, resultatFinal, passosMostrats,
+  DURADA_PARTIDA, DURADA_POSICIO,
 } from "../src/joc/regles.js";
 import { seguentLlavor } from "../src/joc/grafic.js";
 
@@ -233,5 +234,41 @@ describe("final de la partida", () => {
   it("empate a saldo y a casillas: empate (null)", () => {
     const estat = ambCasella(ambCasella(estatDosJugadors(), 0, { amo: 0 }), 1, { amo: 1 });
     expect(getGuanyador(estat)).toBeNull();
+  });
+});
+
+describe("resultatFinal", () => {
+  it("resuelve lo pendiente, marca acabada y guarda el uuid del ganador", () => {
+    const estat = aplicarJugada(estatDosJugadors(), jugada(1, 0, "long", 50), 59000);   // Pau acierta
+    const final = resultatFinal(estat, 61000);
+    expect(final.acabada).toBe(true);
+    expect(final.estat.tauler[0].posicio).toBeNull();
+    expect(final.estat.jugadors[1].saldo).toBe(150);
+    expect(final.guanyador).toBe("uuid-pau");
+  });
+
+  it("si empatan, guanyador es null", () => {
+    expect(resultatFinal(estatDosJugadors(), DURADA_PARTIDA).guanyador).toBeNull();
+  });
+
+  it("no modifica el estado recibido", () => {
+    const estat = congelar(aplicarJugada(estatDosJugadors(), jugada(0, 0), 59000));
+    resultatFinal(estat, 61000);
+    expect(estat.tauler[0].posicio).not.toBeNull();
+  });
+});
+
+describe("passosMostrats", () => {
+  const posicio = { jugador: 0, tipus: "long", quantitat: 10, resol: 12000 };   // abierta a los 10 s
+
+  it("0 al abrir, 9 al resolver, y repartido entre medias", () => {
+    expect(passosMostrats(posicio, 10000)).toBe(0);
+    expect(passosMostrats(posicio, 11000)).toBe(4);
+    expect(passosMostrats(posicio, 12000)).toBe(9);
+  });
+
+  it("no baja de 0 ni pasa de 9 (relojes un poco desfasados)", () => {
+    expect(passosMostrats(posicio, 9500)).toBe(0);
+    expect(passosMostrats(posicio, 15000)).toBe(9);
   });
 });

@@ -1,11 +1,13 @@
-// supaservice.js — Fase 3 (plan.md, apartados 4 "Base de datos" y 6 "Páginas")
+// supaservice.js — Fases 3 a 5 (plan.md, apartados 4 "Base de datos", 5 "Jugada online" y 6 "Páginas")
 // Capa de DATOS: TODO lo de Supabase con fetch va aquí, a pelo (sin SDK). El WebSocket, en realtime.js.
-// REST (tablas), Auth (registro, login) y el estado de la sesión (sessioSubject).
+// REST (tablas), Auth (registro, login), el estado de la sesión (sessioSubject) y las partidas 1 vs 1.
 import { BehaviorSubject } from "rxjs";
+import { crearEstat, afegirJugador } from "../joc/regles.js";
 
 export {
   getTable, insertTable, patchTable, deleteTable, register, login, logout, getOrCreateJugador, sessioSubject,
-  TAULA_JUGADORS, TAULA_PARTIDES,
+  crearPartida, getPartidesEnEspera, unirsePartida, guardarAmbVersio,
+  TAULA_JUGADORS, TAULA_PARTIDES, MAX_INTENTS, ESPERA_MAXIMA,
 }
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -14,6 +16,9 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY;
 // Nombres de las tablas: SOLO aquí. El resto del código usa estas constantes.
 const TAULA_JUGADORS = "jugadors";
 const TAULA_PARTIDES = "partides";
+
+const MAX_INTENTS = 3;               // reintentos si el rival guarda antes (plan.md, apartado 5)
+const ESPERA_MAXIMA = 10 * 60000;    // en espera solo salen las partidas de los últimos 10 minutos
 
 // Sesión: el id del usuario con login, o null. Quien se suscribe (navbar, solitario) se entera
 // de cada login / logout. Al arrancar, si había token guardado, se sigue con la sesión.
@@ -69,11 +74,13 @@ async function insertTable(table, data) {
   return response.json();
 }
 
-// [Fase 3] patchTable(): PATCH de la fila con ese id. Devuelve un array con la fila cambiada.
+// [Fases 3-5] patchTable(): PATCH de la fila con ese id. Devuelve un array con la fila cambiada.
+//   "filtres" son condiciones extra (fase 5): si no se cumplen, no cambia nada y devuelve [].
+//   patchTable("partides", 7, body, { versio: "eq.3" })   → solo si nadie ha guardado antes
 //   → llama a:   fetch, headers(), comprovarResposta() (este fichero)
-//   ← se usa en: guardar() (components/solitari_page.js)
-async function patchTable(table, id, data) {
-  const query = new URLSearchParams({ id: `eq.${id}` });
+//   ← se usa en: guardar() (solitari_page.js), unirsePartida() y guardarAmbVersio() (este fichero)
+async function patchTable(table, id, data, filtres = {}) {
+  const query = new URLSearchParams({ id: `eq.${id}`, ...filtres });
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
     method: "PATCH",
     headers: { ...headers(), Prefer: "return=representation" },
@@ -85,7 +92,7 @@ async function patchTable(table, id, data) {
 
 // [Fase 4] deleteTable(): DELETE de la fila con ese id. Devuelve un array con la fila borrada.
 //   → llama a:   fetch, headers(), comprovarResposta() (este fichero)
-//   ← se usa en: la página de prueba #/proves (fase 4) y cancelar una partida en espera (fase 5)
+//   ← se usa en: cancelar una partida en espera (inici_page.js y partida_page.js)
 async function deleteTable(table, id) {
   const query = new URLSearchParams({ id: `eq.${id}` });
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
@@ -156,4 +163,65 @@ async function getOrCreateJugador(usuari) {
   const nom = usuari.user_metadata.nom || usuari.email.split("@")[0];
   const noves = await insertTable(TAULA_JUGADORS, JSON.stringify({ id: usuari.id, nom }));
   return noves[0];
+}
+
+// ── Partidas 1 vs 1 (fase 5) ────────────────────────────
+
+// [Fase 5] crearPartida(): POST de una partida nueva con el estado inicial (solo el creador).
+//   jugador = { id, nom }; llavors = las 16 semillas (al azar, se generan fuera).
+//   → llama a:   crearEstat() (joc/regles.js), insertTable() (este fichero)
+//   ← se usa en: el botón "Crear partida" (components/inici_page.js)
+async function crearPartida(jugador, llavors) {
+  const body = JSON.stringify({ jugador1: jugador.id, estat: crearEstat(jugador, llavors) });
+  const noves = await insertTable(TAULA_PARTIDES, body);
+  return noves[0];
+}
+
+// [Fase 5] getPartidesEnEspera(): partidas sin rival y de los últimos 10 minutos, las nuevas primero.
+//   "ara" llega por parámetro (Date.now()) para poder probarlo.
+//   → llama a:   getTable() (este fichero)
+//   ← se usa en: la lista de espera de #/inici (cada 4 s con interval + switchMap)
+function getPartidesEnEspera(ara) {
+  return getTable(TAULA_PARTIDES, {
+    jugador2: "is.null",
+    acabada: "is.false",
+    creada_en: `gte.${new Date(ara - ESPERA_MAXIMA).toISOString()}`,
+    order: "creada_en.desc",
+  });
+}
+
+// [Fase 5] unirsePartida(): el segundo jugador entra. PATCH con jugador2=is.null:
+//   si otro ha entrado antes, Supabase no cambia nada, devuelve [] y aquí se lanza un Error.
+//   → llama a:   afegirJugador() (joc/regles.js), patchTable() (este fichero)
+//   ← se usa en: el botón "Unir-se" (components/inici_page.js)
+async function unirsePartida(partida, jugador) {
+  const body = JSON.stringify({
+    jugador2: jugador.id,
+    estat: afegirJugador(partida.estat, jugador),
+    versio: partida.versio + 1,
+  });
+  const files = await patchTable(TAULA_PARTIDES, partida.id, body, { jugador2: "is.null" });
+  if (!files.length) throw new Error("Un altre jugador ha entrat abans");
+  return files[0];
+}
+
+// [Fase 5] guardarAmbVersio(): guarda un cambio de la partida SIN pisar el del rival.
+//   calcularCanvis(fila) devuelve las columnas a cambiar (o null si no hay nada que guardar)
+//   y puede lanzar un Error si la jugada ya no vale.
+//   1. PATCH ?id=eq.X&versio=eq.N enviando versio N+1.
+//   2. Si devuelve [], el rival ha guardado antes: se lee la fila nueva y se vuelve a calcular.
+//   3. Máximo 3 intentos.
+//   → llama a:   patchTable(), getTable() (este fichero)
+//   ← se usa en: jugar() y acabar() (components/partida_page.js)
+async function guardarAmbVersio(partida, calcularCanvis) {
+  let actual = partida;
+  for (let intent = 0; intent < MAX_INTENTS; intent++) {
+    const canvis = calcularCanvis(actual);
+    if (!canvis) return actual;
+    const body = JSON.stringify({ ...canvis, versio: actual.versio + 1 });
+    const files = await patchTable(TAULA_PARTIDES, actual.id, body, { versio: `eq.${actual.versio}` });
+    if (files.length) return files[0];
+    [actual] = await getTable(TAULA_PARTIDES, { id: `eq.${actual.id}` });   // el rival se ha adelantado
+  }
+  throw new Error("El rival s'ha avançat massa vegades. Torna-ho a provar.");
 }

@@ -5,7 +5,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   getTable, insertTable, patchTable, deleteTable, register, login, logout, getOrCreateJugador, sessioSubject,
-  TAULA_JUGADORS,
+  crearPartida, getPartidesEnEspera, unirsePartida, guardarAmbVersio,
+  TAULA_JUGADORS, ESPERA_MAXIMA,
 } from "../src/services/supaservice.js";
 
 const URL = "https://test.supabase.co";   // las claves falsas de vitest.config.js
@@ -89,6 +90,12 @@ describe("insertTable y patchTable", () => {
     const [url, opcions] = fetchMock.mock.calls[0];
     expect(url).toBe(`${URL}/rest/v1/jugadors?id=eq.a`);
     expect(opcions.method).toBe("PATCH");
+  });
+
+  it("patchTable con filtros extra los pone en la URL", async () => {
+    fetchMock.mockResolvedValue(resposta(200, []));
+    await patchTable("partides", 7, "{}", { versio: "eq.3" });
+    expect(fetchMock.mock.calls[0][0]).toBe(`${URL}/rest/v1/partides?id=eq.7&versio=eq.3`);
   });
 
   it("patchTable que no cambia nada devuelve [] (RLS o la fila no existe)", async () => {
@@ -192,5 +199,96 @@ describe("getOrCreateJugador", () => {
       .mockResolvedValueOnce(resposta(201, [{ id: "uuid-anna", nom: "anna.p" }]));
     await getOrCreateJugador({ ...usuari, user_metadata: {} });
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).nom).toBe("anna.p");
+  });
+});
+
+describe("partidas 1 vs 1", () => {
+  const ANNA = { id: "uuid-anna", nom: "Anna" };
+  const PAU = { id: "uuid-pau", nom: "Pau" };
+  const body = (crida) => JSON.parse(fetchMock.mock.calls[crida][1].body);
+
+  it("crearPartida hace POST con jugador1 y el estado inicial", async () => {
+    fetchMock.mockResolvedValue(resposta(201, [{ id: 7, versio: 0 }]));
+    const partida = await crearPartida(ANNA, Array(16).fill(5));
+    expect(partida).toEqual({ id: 7, versio: 0 });
+    expect(fetchMock.mock.calls[0][0]).toBe(`${URL}/rest/v1/partides`);
+    expect(body(0).jugador1).toBe("uuid-anna");
+    expect(body(0).estat.jugadors[0]).toMatchObject({ nom: "Anna", saldo: 100 });
+    expect(body(0).estat.tauler).toHaveLength(16);
+  });
+
+  it("getPartidesEnEspera pide sin rival, no acabadas, de los últimos 10 min y nuevas primero", async () => {
+    fetchMock.mockResolvedValue(resposta(200, []));
+    const ara = Date.parse("2026-12-16T20:10:00Z");
+    await getPartidesEnEspera(ara);
+    const url = new globalThis.URL(fetchMock.mock.calls[0][0]);
+    expect(url.searchParams.get("jugador2")).toBe("is.null");
+    expect(url.searchParams.get("acabada")).toBe("is.false");
+    expect(url.searchParams.get("creada_en")).toBe(`gte.${new Date(ara - ESPERA_MAXIMA).toISOString()}`);
+    expect(url.searchParams.get("creada_en")).toBe("gte.2026-12-16T20:00:00.000Z");
+    expect(url.searchParams.get("order")).toBe("creada_en.desc");
+  });
+
+  describe("unirsePartida", () => {
+    const partida = { id: 7, versio: 0, estat: { jugadors: [{ ...ANNA, saldo: 100, encerts: 0, jugades: 0 }], tauler: [] } };
+
+    it("PATCH con jugador2=is.null, el segundo jugador y versio + 1", async () => {
+      fetchMock.mockResolvedValue(resposta(200, [{ id: 7, versio: 1, jugador2: "uuid-pau" }]));
+      expect(await unirsePartida(partida, PAU)).toMatchObject({ versio: 1 });
+      expect(fetchMock.mock.calls[0][0]).toBe(`${URL}/rest/v1/partides?id=eq.7&jugador2=is.null`);
+      expect(body(0).jugador2).toBe("uuid-pau");
+      expect(body(0).versio).toBe(1);
+      expect(body(0).estat.jugadors.map((j) => j.nom)).toEqual(["Anna", "Pau"]);
+    });
+
+    it("si otro ha entrado antes (PATCH devuelve []), lanza un Error", async () => {
+      fetchMock.mockResolvedValue(resposta(200, []));
+      await expect(unirsePartida(partida, PAU)).rejects.toThrow("Un altre jugador ha entrat abans");
+    });
+  });
+
+  describe("guardarAmbVersio", () => {
+    const fila = (versio, saldo) => ({ id: 7, versio, estat: { saldo } });
+    const sumar10 = (f) => ({ estat: { saldo: f.estat.saldo + 10 } });
+
+    it("a la primera: PATCH con versio=eq.N y envía versio N+1", async () => {
+      fetchMock.mockResolvedValue(resposta(200, [fila(4, 110)]));
+      expect(await guardarAmbVersio(fila(3, 100), sumar10)).toEqual(fila(4, 110));
+      expect(fetchMock.mock.calls[0][0]).toBe(`${URL}/rest/v1/partides?id=eq.7&versio=eq.3`);
+      expect(body(0)).toEqual({ estat: { saldo: 110 }, versio: 4 });
+    });
+
+    it("si el rival se adelanta ([]), lee la fila nueva y recalcula sobre ella", async () => {
+      fetchMock
+        .mockResolvedValueOnce(resposta(200, []))                 // PATCH versio=eq.3 → []
+        .mockResolvedValueOnce(resposta(200, [fila(4, 50)]))      // GET: el rival dejó saldo 50
+        .mockResolvedValueOnce(resposta(200, [fila(5, 60)]));     // PATCH versio=eq.4 → ok
+      expect(await guardarAmbVersio(fila(3, 100), sumar10)).toEqual(fila(5, 60));
+      expect(fetchMock.mock.calls[2][0]).toBe(`${URL}/rest/v1/partides?id=eq.7&versio=eq.4`);
+      expect(body(2)).toEqual({ estat: { saldo: 60 }, versio: 5 });
+    });
+
+    it("después de 3 intentos fallidos, se rinde con un Error", async () => {
+      fetchMock.mockImplementation(async (url, opcions) =>
+        opcions.method === "PATCH" ? resposta(200, []) : resposta(200, [fila(9, 0)]));
+      await expect(guardarAmbVersio(fila(3, 100), sumar10)).rejects.toThrow("massa vegades");
+      expect(fetchMock.mock.calls.filter(([, o]) => o.method === "PATCH")).toHaveLength(3);
+    });
+
+    it("si la jugada ya no vale sobre la fila nueva, el Error de calcularCanvis llega a quien llama", async () => {
+      fetchMock
+        .mockResolvedValueOnce(resposta(200, []))
+        .mockResolvedValueOnce(resposta(200, [fila(4, 5)]));
+      const ambSaldo = (f) => {
+        if (f.estat.saldo < 10) throw new Error("Saldo insuficient");
+        return sumar10(f);
+      };
+      await expect(guardarAmbVersio(fila(3, 100), ambSaldo)).rejects.toThrow("Saldo insuficient");
+    });
+
+    it("si calcularCanvis devuelve null (nada que guardar), no hace ninguna petición", async () => {
+      expect(await guardarAmbVersio(fila(3, 100), () => null)).toEqual(fila(3, 100));
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 });

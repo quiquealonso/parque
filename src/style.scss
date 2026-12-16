@@ -6,3 +6,41 @@
   height: auto;
   display: block;
 }
+
+// Tablero 4x4 del 1 vs 1 (components/tauler.js)
+.tauler {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.casella {
+  position: relative;
+  padding: 0.25rem;
+  border: 3px solid transparent;
+  border-radius: 0.5rem;
+  background: rgba(127, 127, 127, 0.1);
+  cursor: pointer;
+
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  &.meva { border-color: #0d6efd; }          // mía: azul
+  &.rival { border-color: #fd7e14; }         // del rival: naranja
+  &.bloquejada { outline: 2px dashed #ffc107; }
+  &.seleccionada { box-shadow: 0 0 0 3px #adb5bd; }
+
+  .etiqueta {
+    position: absolute;
+    top: 0.1rem;
+    left: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: bold;
+  }
+}
+
+.marcador.meva { color: #6ea8fe; }
+.marcador.rival { color: #feb272; }

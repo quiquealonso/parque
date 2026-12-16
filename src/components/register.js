@@ -27,7 +27,7 @@ const CAMP_EMAIL = `<label class="form-label">Email <input class="form-control" 
 const CAMP_PASSWORD = `<label class="form-label">Contrasenya <input class="form-control" type="password" name="password" minlength="6" required></label>`;
 
 // [Fase 3] loginCard(): formulario de login.
-//   submit → login() → getOrCreateJugador() → sessioSubject.next(id) → #/solitari
+//   submit → login() → getOrCreateJugador() → sessioSubject.next(id) → #/inici
 //   → llama a:   login(), getOrCreateJugador(), sessioSubject (services/supaservice.js)
 //   ← se usa en: router() (router.js, case "#/login")
 function loginCard() {
@@ -43,9 +43,9 @@ function loginCard() {
       const loginResponse = await login(body);              // token a localStorage
       // 2. Asegurar que tiene fila en "jugadors" (saldo del solitario)
       await getOrCreateJugador(loginResponse.user);
-      // 3. Avisar a todos (navbar, solitario) y volver al juego
+      // 3. Avisar a todos (navbar, solitario) e ir al inicio
       sessioSubject.next(loginResponse.user.id);
-      window.location.hash = "#/solitari";
+      window.location.hash = "#/inici";
     } catch (error) {
       console.error("Error en el login:", error);
       missatge.textContent = "Email o contrasenya incorrectes.";
@@ -55,7 +55,7 @@ function loginCard() {
 }
 
 // [Fase 3] registerCard(): formulario de registro (nombre + email + contraseña).
-//   submit → register() → POST jugadors { id, nom } → sessioSubject.next(id) → #/solitari
+//   submit → register() → POST jugadors { id, nom } → sessioSubject.next(id) → #/inici
 //   "Confirm email" está desactivado: el registro ya devuelve el token y se entra directamente.
 //   → llama a:   register(), insertTable(), sessioSubject (services/supaservice.js)
 //   ← se usa en: router() (router.js, case "#/register")
@@ -79,7 +79,7 @@ function registerCard() {
       await insertTable(TAULA_JUGADORS, JSON.stringify({ id: registerResponse.user.id, nom }));
       // 3. Avisar a todos y al juego
       sessioSubject.next(registerResponse.user.id);
-      window.location.hash = "#/solitari";
+      window.location.hash = "#/inici";
     } catch (error) {
       console.error("Error en el registre:", error);
       missatge.textContent = error.message.includes("already registered")

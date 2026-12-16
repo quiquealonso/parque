@@ -2,11 +2,11 @@
 // Capa de LÓGICA pura del 1 vs 1. Todas las funciones reciben el estado (el json que va
 // en partides.estat) y devuelven un estado NUEVO: nunca modifican el que reciben.
 // El tiempo (ara) son milisegundos desde el inicio de la partida y llega por parámetro.
-import { haEncertat, seguentLlavor } from "./grafic.js";
+import { haEncertat, seguentLlavor, PASSOS_FUTURS } from "./grafic.js";
 
 export {
   crearEstat, afegirJugador, validarJugada, aplicarJugada, resoldrePosicions,
-  comptarCaselles, partidaAcabada, getGuanyador,
+  comptarCaselles, partidaAcabada, getGuanyador, resultatFinal, passosMostrats,
   QUANTITATS, SALDO_INICIAL, DURADA_PARTIDA, DURADA_POSICIO, BONUS_ROBATORI, PENALITZACIO_ROBATORI
 }
 
@@ -163,4 +163,28 @@ function getGuanyador(estat) {
   const caselles1 = comptarCaselles(estat, 1);
   if (caselles0 !== caselles1) return caselles0 > caselles1 ? 0 : 1;
   return null;
+}
+
+// [Fase 5] resultatFinal(): lo que se guarda al acabar: estado con todo resuelto, acabada y
+//   el uuid del ganador (null = empate). Son las columnas de "partides" que cambian al final.
+//   → llama a:   resoldrePosicions(), getGuanyador() (este fichero)
+//   ← se usa en: el final de la partida (components/partida_page.js) → guardarAmbVersio()
+function resultatFinal(estat, ara) {
+  const estatFinal = resoldrePosicions(estat, ara);
+  const guanyador = getGuanyador(estatFinal);
+  return {
+    estat: estatFinal,
+    acabada: true,
+    guanyador: guanyador === null ? null : estatFinal.jugadors[guanyador].id,
+  };
+}
+
+// [Fase 5] passosMostrats(): cuántos de los 9 pasos futuros se ven de una posición abierta.
+//   Va de 0 (recién abierta) a 9 (a punto de resolverse), repartido en los 2 s.
+//   Los dos navegadores ven la misma animación porque sale de "resol" y de ara.
+//   → llama a:   nada
+//   ← se usa en: el tablero (components/tauler.js)
+function passosMostrats(posicio, ara) {
+  const passat = ara - (posicio.resol - DURADA_POSICIO);
+  return Math.max(0, Math.min(PASSOS_FUTURS, Math.floor((passat * PASSOS_FUTURS) / DURADA_POSICIO)));
 }
