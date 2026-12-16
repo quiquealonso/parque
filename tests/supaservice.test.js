@@ -4,7 +4,7 @@
 // se comprueba qué petición se haría y qué se hace con la respuesta, sin tocar el Supabase real.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  getTable, insertTable, patchTable, register, login, logout, getOrCreateJugador, sessioSubject,
+  getTable, insertTable, patchTable, deleteTable, register, login, logout, getOrCreateJugador, sessioSubject,
   TAULA_JUGADORS,
 } from "../src/services/supaservice.js";
 
@@ -99,6 +99,21 @@ describe("insertTable y patchTable", () => {
   it("patchTable con error lanza", async () => {
     fetchMock.mockResolvedValue(resposta(500, "boom"));
     await expect(patchTable("jugadors", "a", "{}")).rejects.toThrow("Error Supabase 500");
+  });
+});
+
+describe("deleteTable", () => {
+  it("hace DELETE con el id en la URL y devuelve lo borrado", async () => {
+    fetchMock.mockResolvedValue(resposta(200, [{ id: 7 }]));
+    expect(await deleteTable("partides", 7)).toEqual([{ id: 7 }]);
+    const [url, opcions] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${URL}/rest/v1/partides?id=eq.7`);
+    expect(opcions.method).toBe("DELETE");
+  });
+
+  it("deleteTable con error lanza", async () => {
+    fetchMock.mockResolvedValue(resposta(403, { message: "permission denied" }));
+    await expect(deleteTable("partides", 7)).rejects.toThrow("Error Supabase 403");
   });
 });
 

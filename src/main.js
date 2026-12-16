@@ -30,12 +30,17 @@
        Menú según la sesión  → src/components/navbar.js (sessioSubject → Login/Registre o Sortir)
        Guardar el solitario  → src/components/solitari_page.js (carregarJugador, guardar → PATCH jugadors)
        Tests                 → tests/supaservice.test.js (fetch simulado, happy-dom)
-  4. Prueba del WebSocket                     → (PENDIENTE: fase 4)
+  4. Prueba del WebSocket (FASE 4, HECHA)
+       WebSocket sin SDK     → src/services/realtime.js (escoltarPartida: phx_join + heartbeat +
+                                                    postgres_changes, reconexión y relectura con fetch)
+       Borrar filas          → src/services/supaservice.js (deleteTable)
+       Página de prueba      → src/components/proves_realtime.js → router.js case "#/proves"
+       Tests                 → tests/realtime.test.js (WebSocket simulado)
   5. 1 vs 1 completo                          → (PENDIENTE: fase 5)
   6. Página principal y rankings              → (PENDIENTE: fase 6)
   7. GitHub, hook, Vercel y README            → (PENDIENTE: fase 7)
 */
-// main.js — Fases 2 y 3. Solo arranca: pone la navbar y conecta el hash con el router.
+// main.js — Fases 2 a 4. Solo arranca: pone la navbar y conecta el hash con el router.
 import "./style.scss";
 import * as bootstrap from "bootstrap";
 import { navbar } from "./components/navbar";

@@ -1,10 +1,10 @@
 // supaservice.js — Fase 3 (plan.md, apartados 4 "Base de datos" y 6 "Páginas")
-// Capa de DATOS: TODO lo de Supabase va aquí, con fetch a pelo (sin SDK).
+// Capa de DATOS: TODO lo de Supabase con fetch va aquí, a pelo (sin SDK). El WebSocket, en realtime.js.
 // REST (tablas), Auth (registro, login) y el estado de la sesión (sessioSubject).
 import { BehaviorSubject } from "rxjs";
 
 export {
-  getTable, insertTable, patchTable, register, login, logout, getOrCreateJugador, sessioSubject,
+  getTable, insertTable, patchTable, deleteTable, register, login, logout, getOrCreateJugador, sessioSubject,
   TAULA_JUGADORS, TAULA_PARTIDES,
 }
 
@@ -78,6 +78,19 @@ async function patchTable(table, id, data) {
     method: "PATCH",
     headers: { ...headers(), Prefer: "return=representation" },
     body: data,
+  });
+  await comprovarResposta(response);
+  return response.json();
+}
+
+// [Fase 4] deleteTable(): DELETE de la fila con ese id. Devuelve un array con la fila borrada.
+//   → llama a:   fetch, headers(), comprovarResposta() (este fichero)
+//   ← se usa en: la página de prueba #/proves (fase 4) y cancelar una partida en espera (fase 5)
+async function deleteTable(table, id) {
+  const query = new URLSearchParams({ id: `eq.${id}` });
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    method: "DELETE",
+    headers: { ...headers(), Prefer: "return=representation" },
   });
   await comprovarResposta(response);
   return response.json();

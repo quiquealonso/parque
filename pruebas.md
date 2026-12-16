@@ -1,5 +1,33 @@
 # Pruebas — Parqué
 
+## 2026-12-16 20:15 — Fase 4 (prueba del WebSocket)
+### Probado
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Tests (lógica + supaservice + realtime con WebSocket simulado) | `npm run coverage` | ✅ 105 tests, 100 % en src/joc y src/services |
+| Publicación Realtime | SQL Editor: `pg_publication_tables` | ✅ `partides` está en `supabase_realtime` |
+| Crear partida | POST `partides` con el token | ✅ 201 (id 1, versio 0) |
+| Dos "pestañas" escuchando | 2 WebSocket con `phx_join` (filtro `id=eq.1`) | ✅ join ok + "Subscribed to PostgreSQL" en los dos |
+| Cambiar la fila | PATCH `versio: 1` | ✅ 200 y el UPDATE llega a los DOS sockets (`payload.data.record` con `estat`) |
+| Jugada con versión vieja (fase 5) | PATCH `?id=eq.1&versio=eq.0` | ✅ 200 `[]` (no pisa nada) |
+| Borrar | DELETE `partides?id=eq.1` | ✅ 200, 1 fila borrada |
+| Página #/proves sin login | navegador | ✅ "Cal fer login per provar el WebSocket.", botones desactivados, consola sin errores |
+
+### Problemas detectados
+- Supabase responde al join (`phx_reply ok`) ANTES de "Subscribed to PostgreSQL" (`system ok`). Si la partida se lee con el primero, un cambio entre los dos se pierde.
+
+### Arreglado
+- `realtime.js`: la partida se lee con fetch al llegar el mensaje `system` con `ok`, no con el `phx_reply`.
+
+### Sin probar
+- #/proves en dos pestañas del navegador con login (no puedo escribir TEST_PASSWORD). El mismo protocolo se ha probado con dos WebSocket desde Node.
+
+### Datos creados
+- La partida de prueba (id 1): borrada.
+
+### Lo que tienes que hacer tú
+- Probar #/proves con login en dos pestañas: Crear partida → copiar el id en la otra → Escoltar en las dos → Canviar fila → Esborrar.
+
 ## 2026-12-16 19:45 — Fase 3 (registro, login y guardar el solitario)
 ### Probado
 | Qué | Cómo | Resultado |
