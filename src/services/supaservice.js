@@ -1,4 +1,4 @@
-// supaservice.js — Fases 3 a 5 (plan.md, apartados 4 "Base de datos", 5 "Jugada online" y 6 "Páginas")
+// supaservice.js — Fases 3 a 6 (plan.md, apartados 4 "Base de datos", 5 "Jugada online" y 6 "Páginas")
 // Capa de DATOS: TODO lo de Supabase con fetch va aquí, a pelo (sin SDK). El WebSocket, en realtime.js.
 // REST (tablas), Auth (registro, login), el estado de la sesión (sessioSubject) y las partidas 1 vs 1.
 import { BehaviorSubject } from "rxjs";
@@ -7,6 +7,7 @@ import { crearEstat, afegirJugador } from "../joc/regles.js";
 export {
   getTable, insertTable, patchTable, deleteTable, register, login, logout, getOrCreateJugador, sessioSubject,
   crearPartida, getPartidesEnEspera, unirsePartida, guardarAmbVersio,
+  getJugadorsRanking, getPartidesAcabades,
   TAULA_JUGADORS, TAULA_PARTIDES, MAX_INTENTS, ESPERA_MAXIMA,
 }
 
@@ -224,4 +225,21 @@ async function guardarAmbVersio(partida, calcularCanvis) {
     [actual] = await getTable(TAULA_PARTIDES, { id: `eq.${actual.id}` });   // el rival se ha adelantado
   }
   throw new Error("El rival s'ha avançat massa vegades. Torna-ho a provar.");
+}
+
+// ── Rankings (fase 6) ───────────────────────────────────
+
+// [Fase 6] getJugadorsRanking(): todas las filas de "jugadors" con lo que pide el ranking del solitario.
+//   → llama a:   getTable() (este fichero)
+//   ← se usa en: rankingPage() y el resumen de #/inici (components/ranking.js) → getRankingSolitari()
+function getJugadorsRanking() {
+  return getTable(TAULA_JUGADORS, { select: "id,nom,encerts,jugades" });
+}
+
+// [Fase 6] getPartidesAcabades(): las partidas acabadas (el ranking 1 vs 1 se calcula con reduce).
+//   Solo se piden las columnas que hacen falta: guanyador, acabada y estat (los nombres van dentro).
+//   → llama a:   getTable() (este fichero)
+//   ← se usa en: rankingPage() y el resumen de #/inici (components/ranking.js) → getRanking1v1()
+function getPartidesAcabades() {
+  return getTable(TAULA_PARTIDES, { select: "id,guanyador,acabada,estat", acabada: "is.true" });
 }

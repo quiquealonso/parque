@@ -45,10 +45,14 @@
                                                 resultatFinal, passosMostrats)
                                → router.js "#/partida/:id" (privada)
        Tablero y marcador     → src/components/tauler.js (taulerHtml, marcadorHtml)
-  6. Página principal y rankings              → (PENDIENTE: fase 6)
+  6. Página principal y rankings (FASE 6, HECHA)
+       Datos                  → services/supaservice.js (getJugadorsRanking, getPartidesAcabades)
+       Ordenar / contar       → joc/ranking.js (getRankingSolitari, getRanking1v1 con reduce)
+       Tablas                 → src/components/ranking.js (rankingPage, resumRanking; Promise.all)
+                               → router.js case "#/ranking" (privada) e iniciPage() (resumen top 5)
   7. GitHub, hook, Vercel y README            → (PENDIENTE: fase 7)
 */
-// main.js — Fases 2 a 5. Solo arranca: pone la navbar y conecta el hash con el router.
+// main.js — Fases 2 a 6. Solo arranca: pone la navbar y conecta el hash con el router.
 import "./style.scss";
 import * as bootstrap from "bootstrap";
 import { navbar } from "./components/navbar";

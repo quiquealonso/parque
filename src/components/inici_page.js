@@ -1,14 +1,14 @@
-// inici_page.js — Fase 5 (plan.md, apartado 6: #/inici)
-// Componente: crear partida y lista de partidas en espera (unirse / cancelar). La DEVUELVE.
+// inici_page.js — Fases 5 y 6 (plan.md, apartado 6: #/inici)
+// Componente: crear partida, partidas en espera (unirse / cancelar) y resumen del ranking. La DEVUELVE.
 // La lista se pide con fetch cada 4 s (interval + switchMap), NO por WebSocket: si todos
 // escucharan todas las partidas se pasaría el límite gratis de Realtime.
-// En la fase 6 se añade el resumen del ranking.
 import { interval, startWith, switchMap, from, catchError, of } from "rxjs";
 import {
   getTable, deleteTable, crearPartida, getPartidesEnEspera, unirsePartida, sessioSubject,
   TAULA_JUGADORS, TAULA_PARTIDES,
 } from "../services/supaservice.js";
 import { generarLlavors } from "../joc/grafic.js";
+import { resumRanking } from "./ranking.js";
 
 export { iniciPage, clauInici }
 
@@ -40,7 +40,7 @@ function partidaEsperaHtml(partida, userId) {
 
 // [Fase 5] iniciPage(): crea la página de inicio y la DEVUELVE.
 //   → llama a:   getTable(), crearPartida(), getPartidesEnEspera(), unirsePartida(), deleteTable()
-//                (services/supaservice.js), generarLlavors() (joc/grafic.js)
+//                (services/supaservice.js), generarLlavors() (joc/grafic.js), resumRanking() (ranking.js)
 //   ← se usa en: router() (router.js, case "#/inici")
 function iniciPage() {
   const template = `
@@ -117,7 +117,10 @@ function iniciPage() {
     }
   });
 
-  // 5. Al salir de la página, dejar de pedir la lista
+  // 5. Resumen del ranking (fase 6) debajo de la lista
+  pagina.append(resumRanking());
+
+  // 6. Al salir de la página, dejar de pedir la lista
   window.addEventListener("hashchange", () => subscripcio.unsubscribe(), { once: true });
 
   return pagina;

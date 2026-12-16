@@ -1,5 +1,25 @@
 # Pruebas — Parqué
 
+## 2026-12-16 21:30 — Fase 6 (página principal y rankings)
+### Probado
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Tests unitarios | `npm run coverage` | ✅ 122 tests, 100 % en src/joc y src/services |
+| Ranking solitario con datos reales | `npm run test:integracio` → getJugadorsRanking + getRankingSolitari | ✅ el usuario de prueba sale con su % |
+| Ranking 1 vs 1 con una partida acabada real | crear → unirse → final en empate → getPartidesAcabades + getRanking1v1 | ✅ +2 empates (mismo uuid en los dos lados); partida borrada |
+| Integración completa (fases 5 y 6) | `npm run test:integracio` | ✅ 7/7 |
+| #/inici con resumen y #/ranking | navegador | ✅ cargan sin errores; mensaje si no hay datos; tabla con la fila propia resaltada |
+| Navbar con login | navegador | ✅ Inici (1 vs 1), Solitari, Rànquing, Sortir |
+
+### Problemas detectados
+- Ninguno.
+
+### Sin probar
+- Los rankings con datos en el navegador con un login real (no puedo escribir TEST_PASSWORD). Las mismas peticiones y funciones se han probado con el código real en la integración.
+
+### Lo que tienes que hacer tú
+- Entrar con tu usuario y mirar #/ranking: tienes que salir resaltado en la tabla del solitario.
+
 ## 2026-12-16 21:00 — Fase 5 (1 vs 1 completo)
 ### Probado
 | Qué | Cómo | Resultado |

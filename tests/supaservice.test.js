@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   getTable, insertTable, patchTable, deleteTable, register, login, logout, getOrCreateJugador, sessioSubject,
   crearPartida, getPartidesEnEspera, unirsePartida, guardarAmbVersio,
+  getJugadorsRanking, getPartidesAcabades,
   TAULA_JUGADORS, ESPERA_MAXIMA,
 } from "../src/services/supaservice.js";
 
@@ -290,5 +291,24 @@ describe("partidas 1 vs 1", () => {
       expect(await guardarAmbVersio(fila(3, 100), () => null)).toEqual(fila(3, 100));
       expect(fetchMock).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("rankings", () => {
+  it("getJugadorsRanking pide solo las columnas del ranking del solitario", async () => {
+    fetchMock.mockResolvedValue(resposta(200, [{ id: "a", nom: "Anna", encerts: 3, jugades: 4 }]));
+    expect(await getJugadorsRanking()).toHaveLength(1);
+    const url = new globalThis.URL(fetchMock.mock.calls[0][0]);
+    expect(url.pathname).toBe("/rest/v1/jugadors");
+    expect(url.searchParams.get("select")).toBe("id,nom,encerts,jugades");
+  });
+
+  it("getPartidesAcabades pide solo las acabadas", async () => {
+    fetchMock.mockResolvedValue(resposta(200, []));
+    await getPartidesAcabades();
+    const url = new globalThis.URL(fetchMock.mock.calls[0][0]);
+    expect(url.pathname).toBe("/rest/v1/partides");
+    expect(url.searchParams.get("acabada")).toBe("is.true");
+    expect(url.searchParams.get("select")).toBe("id,guanyador,acabada,estat");
   });
 });

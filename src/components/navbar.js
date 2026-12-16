@@ -1,7 +1,6 @@
-// navbar.js — Fases 2, 3 y 5 (plan.md, apartado 6 "Páginas")
+// navbar.js — Fases 2, 3, 5 y 6 (plan.md, apartado 6 "Páginas")
 // Componente: crea el menú y lo DEVUELVE. Lo pone main.js en #navbar.
-// Es reactivo a la sesión: sin login enseña Login/Registre; con login, Inici y Sortir.
-// En la fase 6 se añade Rànquing.
+// Es reactivo a la sesión: sin login enseña Login/Registre; con login, Inici, Rànquing y Sortir.
 import { sessioSubject, logout } from "../services/supaservice.js";
 
 export { navbar }
@@ -26,6 +25,7 @@ function navbar() {
           <ul class="nav navbar-nav me-auto">
             <li class="nav-item amb-login"><a class="nav-link" href="#/inici">Inici (1 vs 1)</a></li>
             <li class="nav-item"><a class="nav-link" href="#/solitari">Solitari</a></li>
+            <li class="nav-item amb-login"><a class="nav-link" href="#/ranking">Rànquing</a></li>
           </ul>
           <ul class="nav navbar-nav">
             <li class="nav-item sense-login"><a class="nav-link" href="#/login">Login</a></li>

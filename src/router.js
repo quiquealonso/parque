@@ -1,6 +1,6 @@
-// router.js — Fases 2 a 5 (plan.md, apartado 6 "Páginas")
+// router.js — Fases 2 a 6 (plan.md, apartado 6 "Páginas")
 // Decide QUÉ se enseña según el hash. Solo pinta en #app a través de appDivSubject.
-// Rutas: #/solitari, #/login, #/register (públicas) y #/inici, #/partida/:id (con login). Ranking: fase 6.
+// Rutas: #/solitari, #/login, #/register (públicas) y #/inici, #/partida/:id, #/ranking (con login).
 // Sin login, las rutas privadas llevan a #/login.
 export { router }
 
@@ -9,6 +9,7 @@ import { solitariPage } from "./components/solitari_page";
 import { loginCard, registerCard } from "./components/register";
 import { iniciPage } from "./components/inici_page";
 import { partidaPage } from "./components/partida_page";
+import { rankingPage } from "./components/ranking";
 import { sessioSubject } from "./services/supaservice";
 
 // ── 1. Lo que se ve en #app ─────────────────────────────
@@ -25,12 +26,12 @@ appDivSubject.subscribe((content) => {
 const solitari = solitariPage();
 
 // ── 3. El router: solo decide QUÉ se enseña ─────────────
-// [Fases 2-5] router(): según el hash, manda un elemento a appDivSubject.
+// [Fases 2-6] router(): según el hash, manda un elemento a appDivSubject.
 //   → llama a:   appDivSubject.next(), las páginas de components/
 //   ← se usa en: main.js (hashchange y al arrancar)
 function router(hash) {
   // 1. Rutas privadas: sin login → #/login (el hashchange vuelve a llamar al router)
-  const privada = hash === "#/inici" || hash.startsWith("#/partida/");
+  const privada = hash === "#/inici" || hash === "#/ranking" || hash.startsWith("#/partida/");
   if (privada && !sessioSubject.getValue()) {
     window.location.hash = "#/login";
     return;
@@ -58,6 +59,10 @@ function router(hash) {
 
     case "#/inici":
       appDivSubject.next(iniciPage());
+      break;
+
+    case "#/ranking":
+      appDivSubject.next(rankingPage());
       break;
 
     default:
