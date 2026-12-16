@@ -1,0 +1,2 @@
+# El hook se ejecuta con /bin/sh: tiene que ir con finales de línea LF (también en Windows)
+.githooks/* text eol=lf

@@ -1,5 +1,25 @@
 # Pruebas — Parqué
 
+## 2026-12-16 22:00 — Fase 7 (GitHub, hook, Vercel y README)
+### Probado
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Hook pre-push con tests en verde | `sh .githooks/pre-push` | ✅ exit 0 (122 tests, 100 %) |
+| Hook pre-push con un test roto | se rompe un test a propósito y se ejecuta el hook | ✅ exit 1 "Push cancel·lat" (test restaurado) |
+| Hook en Linux | `.gitattributes` → `.githooks/* eol=lf` | ✅ el hook se guarda con LF |
+| Comando de build de Vercel | `npm run coverage && npm run build` | ✅ build correcto; `dist/` borrado después |
+| Push real | `git push` | el hook se ejecuta antes de subir |
+
+### Problemas detectados
+- El hook se guardaba con CRLF en Windows y en Linux no funcionaría (`/bin/sh^M`).
+
+### Arreglado
+- `.gitattributes` obliga a LF en `.githooks/`.
+
+### Lo que tienes que hacer tú
+- Vercel: importar el repositorio y poner las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY` (ver el chat).
+- Hacer las capturas de `npm test` y `npm run coverage` para la entrega.
+
 ## 2026-12-16 21:30 — Fase 6 (página principal y rankings)
 ### Probado
 | Qué | Cómo | Resultado |

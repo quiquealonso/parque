@@ -1,0 +1,9 @@
+#!/bin/sh
+# pre-push — Fase 7 (plan.md, apartado 8)
+# Git lo ejecuta antes de cada "git push". Si los tests fallan o el coverage baja del 100 %,
+# "npm run coverage" acaba con error y el push se cancela: a GitHub no llega código roto.
+echo "pre-push: npm run coverage"
+if ! npm run coverage; then
+  echo "pre-push: tests en rojo o coverage < 100 %. Push cancel·lat."
+  exit 1
+fi

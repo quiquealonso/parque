@@ -50,9 +50,12 @@
        Ordenar / contar       → joc/ranking.js (getRankingSolitari, getRanking1v1 con reduce)
        Tablas                 → src/components/ranking.js (rankingPage, resumRanking; Promise.all)
                                → router.js case "#/ranking" (privada) e iniciPage() (resumen top 5)
-  7. GitHub, hook, Vercel y README            → (PENDIENTE: fase 7)
+  7. GitHub, hook, Vercel y README (FASE 7)
+       Hook pre-push          → .githooks/pre-push (npm run coverage) + scripts/instalar-hook.js (prepare)
+       Vercel                 → vercel.json (buildCommand: npm run coverage && npm run build)
+       README                 → README.md (reglas, base de datos, registro, tests)
 */
-// main.js — Fases 2 a 6. Solo arranca: pone la navbar y conecta el hash con el router.
+// main.js — Fases 2 a 7. Solo arranca: pone la navbar y conecta el hash con el router.
 import "./style.scss";
 import * as bootstrap from "bootstrap";
 import { navbar } from "./components/navbar";
