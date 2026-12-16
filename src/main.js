@@ -48,7 +48,10 @@
   6. Página principal y rankings (FASE 6, HECHA)
        Datos                  → services/supaservice.js (getJugadorsRanking, getPartidesAcabades)
        Ordenar / contar       → joc/ranking.js (getRankingSolitari, getRanking1v1 con reduce)
-       Tablas                 → src/components/ranking.js (rankingPage, resumRanking; Promise.all)
+       En directo             → services/realtime.js (escoltarRanking: WebSocket de jugadors y de
+                                partides acabadas + llistaEnDirecte con scan) ← joc/ranking.js
+                                (actualitzarJugador, actualitzarPartida)
+       Tablas                 → src/components/ranking.js (rankingPage, resumRanking, rankingEnDirecte)
                                → router.js case "#/ranking" (privada) e iniciPage() (resumen top 5)
   7. GitHub, hook, Vercel y README (FASE 7)
        Hook pre-push          → .githooks/pre-push (npm run coverage) + scripts/instalar-hook.js (prepare)

@@ -1,18 +1,31 @@
 # Parqué
 
-Juego de trading ficticio. Ves un gráfico, abres un **long** (apuestas a que sube) o un **short** (apuestas a que baja) con parte de tu saldo, y el mercado avanza 2 segundos para ver si has acertado. Hay un modo **solitario** y un modo **1 vs 1 online en tiempo real**, sin turnos.
+**¿Sube o baja? Tienes 2 segundos para saberlo.**
 
+Parqué es un juego de trading ficticio, rápido y sin riesgos. Miras el gráfico, abres un **long** si crees que sube o un **short** si crees que baja, y el mercado avanza delante de ti para decirte si has acertado. Sin dinero real, sin instalar nada: abre el navegador y juega.
+
+👉 **Juega ahora:** https://parque-three.vercel.app
+
+### Lo que lo hace diferente
+- ⚔️ **1 vs 1 en tiempo real, sin turnos.** Los dos jugadores apuestan a la vez sobre el mismo tablero durante 60 segundos. El que es más rápido se queda la casilla.
+- 🏴 **Roba casillas al rival.** Apuesta más que él y, si aciertas, la casilla es tuya con un bonus de +10.
+- 📈 **Solitario infinito.** Juega cuando quieras, incluso sin registrarte. Tu saldo se recarga solo, +10 cada 10 minutos.
+- 🏆 **Ranking en directo.** Cada partida que acaba y cada apuesta que aciertas se ven al instante en el ranking de todos los jugadores, sin recargar.
+- 🎲 **Gráficos justos.** Los dos jugadores ven exactamente el mismo mercado, generado a partir de una semilla compartida.
+
+### Tecnología
 - Frontend: JavaScript vanilla con Vite, Bootstrap 6, SCSS y RxJS.
 - Backend: Supabase **sin SDK**. Todo se hace con `fetch` y con `WebSocket` a pelo.
-- Repositorio: https://github.com/quiquealonso/parque
-- Despliegue: https://parque-three.vercel.app
+- Tests: Vitest, con el **100 %** de cobertura en la lógica del juego y en la comunicación con el servidor.
+- Despliegue continuo en Vercel: si un test falla, no se publica.
+- Código: https://github.com/quiquealonso/parque
 
 ---
 
-## 1. Reglas
+## 1. Cómo se juega
 
 ### Común
-- Saldo ficticio. Se empieza con **100**. Las apuestas pueden ser de **10, 25 o 50**.
+- Empiezas con **100** de saldo ficticio. Las apuestas pueden ser de **10, 25 o 50**.
 - Al abrir una posición se descuenta la apuesta y el mercado avanza unos 2 segundos.
   - Si **aciertas**, recuperas la apuesta y ganas lo mismo.
   - Si **fallas**, la pierdes.
@@ -22,9 +35,9 @@ Juego de trading ficticio. Ves un gráfico, abres un **long** (apuestas a que su
 - Se puede jugar sin registrarse, pero entonces no se guarda nada.
 - No se acaba nunca: eliges uno de los 4 gráficos y apuestas.
 - **+10 de saldo cada 10 minutos**, también por el tiempo que has estado fuera. La cuenta atrás siempre está a la vista: `Pròxim +10 en 7:32`.
-- Con login se guardan el saldo, los aciertos y las apuestas.
+- Con login se guardan el saldo, los aciertos y las apuestas, y apareces en el ranking.
 
-### 1 vs 1 (`#/partida/:id`, solo con login)
+### 1 vs 1 (`#/partida/:id`, con login)
 - Tablero de 4x4. Los dos jugadores juegan a la vez durante **60 segundos**, con 100 de saldo cada uno y **sin recarga**.
 - Cada jugador solo puede tener **una posición abierta** a la vez.
 - Una casilla con una posición abierta está **bloqueada** para el otro: gana quien llega antes.
@@ -94,7 +107,7 @@ Todo el juego va en `estat`: **se guarda un JSON y se recibe un JSON**.
 
 1. `aplicarJugada()` primero resuelve lo que ha vencido, comprueba las reglas y devuelve un estado **nuevo** con la posición abierta.
 2. Se guarda con `PATCH partides?id=eq.X&versio=eq.N`, enviando `versio: N+1`.
-3. Si devuelve `[]`, el rival se ha adelantado. Se vuelve a leer la fila y se recalcula, como máximo 3 veces (`guardarAmbVersio`). Si la jugada ya no vale (por ejemplo, "Casella bloquejada"), se avisa al jugador.
+3. Si devuelve `[]`, el rival se ha adelantado. Se vuelve a leer la fila y se recalcula, como máximo 5 veces (`MAX_INTENTS`, en `guardarAmbVersio`). Si la jugada ya no vale (por ejemplo, "Casella bloquejada"), se avisa al jugador.
 4. **El resultado no se guarda en otra escritura.** Sale de la semilla, así que cada navegador lo calcula con `resoldrePosicions(estat, ara)` y a los dos les da lo mismo.
 5. Cada navegador pone su reloj a 0 cuando ve que ha entrado el segundo jugador, y guarda ese momento en `localStorage` por si se recarga la página.
 6. Al terminar, los dos navegadores intentan guardar el final (`acabada`, `guanyador`) con la versión. El segundo recibe `[]`, vuelve a leer la fila, ve que ya está acabada y no escribe nada.
@@ -103,24 +116,27 @@ Todo el juego va en `estat`: **se guarda un JSON y se recibe un JSON**.
 
 ### Tiempo real: WebSocket sin SDK (`src/services/realtime.js`)
 - La URL es `wss://<proyecto>.supabase.co/realtime/v1/websocket?apikey=...&vsn=1.0.0`.
-- Se envía `phx_join` con `postgres_changes` (evento UPDATE, tabla `partides`, filtro `id=eq.X`) y el `access_token` del usuario.
-- Cada 25 s se envía un heartbeat.
-- Al llegar `system` "Subscribed to PostgreSQL", la partida se lee con `fetch`. Así no se pierde ningún cambio que llegue entre la lectura y la suscripción.
-- Si se corta la conexión, se reconecta a los 2 s y se vuelve a leer la partida.
-- El WebSocket solo se usa **dentro de una partida**. La lista de espera se pide con `fetch` cada 4 s (`interval` + `switchMap`), para no pasar del límite gratis de Realtime.
+- `escoltarCanvis(taula, event, filtre)` es la parte genérica:
+  - envía `phx_join` con `postgres_changes` y el `access_token` del usuario;
+  - cada 25 s envía un heartbeat;
+  - al llegar `system` "Subscribed to PostgreSQL", avisa para leer el estado con `fetch`, así no se pierde ningún cambio entre la lectura y la suscripción;
+  - si se corta la conexión, reconecta a los 2 s y vuelve a leer.
+- **Partida** (`escoltarPartida`): solo los UPDATE de esa partida (filtro `id=eq.X`).
+- **Ranking en directo** (`escoltarRanking`): un WebSocket para `jugadors` (cada apuesta del solitario) y otro para `partides` con `acabada=eq.true` (solo las partidas que acaban, nunca las jugadas). Al suscribirse se leen las dos listas con `fetch`. Después, cada cambio se aplica con una función pura (`actualitzarJugador`, `actualitzarPartida`) dentro de un `scan`, y `combineLatest` recalcula los dos rankings al momento.
+- La lista de espera se pide con `fetch` cada 4 s (`interval` + `switchMap`), para no gastar mensajes de Realtime.
 
 ### Configuración en Supabase
 1. Las dos tablas de arriba.
 2. RLS activado, con políticas para `authenticated`: select, insert y update en las dos tablas, y delete en `partides` (para cancelar una partida en espera).
-3. Database > Publications > `supabase_realtime`: añadir `partides`.
-4. Authentication: "Confirm email" **desactivado**. Sin un servidor de correo propio, Supabase solo envía 2 correos por hora y la clase no se podría registrar.
+3. Database > Publications > `supabase_realtime`: añadir `partides` y `jugadors`.
+4. Authentication: "Confirm email" **desactivado**, para que el registro sea inmediato.
 
 ---
 
 ## 3. Registro de usuarios
 - `#/register` pide **nombre, email y contraseña**. Se llama a `POST /auth/v1/signup` con `{ email, password, data: { nom } }`.
-- Como "Confirm email" está desactivado, la respuesta ya trae el `access_token`. Se guarda en `localStorage` y se crea la fila del usuario en `jugadors` (`{ id, nom }`, con saldo 100).
-- `#/login` usa `POST /auth/v1/token?grant_type=password`. Si el usuario no tiene fila en `jugadors` (por ejemplo, porque ya existía en el proyecto), se crea (`getOrCreateJugador`).
+- La respuesta ya trae el `access_token`. Se guarda en `localStorage` y se crea la fila del usuario en `jugadors` (`{ id, nom }`, con saldo 100).
+- `#/login` usa `POST /auth/v1/token?grant_type=password`. Si el usuario no tiene fila en `jugadors`, se crea (`getOrCreateJugador`).
 - `sessioSubject` (un `BehaviorSubject`) avisa a la navbar y al solitario de cada login y logout.
 - Si Supabase responde **401** (token caducado), se borra la sesión y se va a `#/login`.
 - Las rutas privadas (`#/inici`, `#/partida/:id`, `#/ranking`) llevan a `#/login` si no hay sesión.
@@ -131,12 +147,12 @@ Todo el juego va en `estat`: **se guarda un JSON y se recibe un JSON**.
 
 ```
 index.html
-src/main.js                    navbar + hashchange → router (con el mapa del enunciado)
+src/main.js                    navbar + hashchange → router
 src/router.js                  decide qué se enseña según el hash (appDivSubject → #app)
 src/joc/grafic.js              semilla y gráficos (puro)
 src/joc/regles.js              reglas del 1 vs 1 (puro)
 src/joc/solitari.js            apuesta y recarga del solitario (puro)
-src/joc/ranking.js             los dos rankings (puro)
+src/joc/ranking.js             los dos rankings y sus cambios en directo (puro)
 src/services/supaservice.js    fetch: Auth, tablas, partidas con versión, rankings
 src/services/realtime.js       WebSocket de Supabase Realtime
 src/components/                navbar, register (login/registro), grafic, solitari_page,
@@ -151,22 +167,22 @@ Las funciones de `src/joc` son **puras**: reciben el tiempo (`ara`) y el azar po
 
 ---
 
-## 5. Cómo se ha testado
+## 5. Calidad: cómo se ha testado
 
 | Qué | Comando | Qué cubre |
 |---|---|---|
-| Tests unitarios | `npm test` | 122 tests: toda la lógica del juego y la comunicación con el servidor |
+| Tests unitarios | `npm test` | 137 tests: toda la lógica del juego y la comunicación con el servidor |
 | Coverage | `npm run coverage` | **100 %** de statements, branches, functions y lines en `src/joc` y `src/services`. Si baja del 100 %, el comando falla |
-| Integración | `npm run test:integracio` | El código real contra el Supabase real: login, crear partida, unirse, WebSocket, dos jugadas a la vez, final y rankings. Lo que crea, lo borra |
+| Integración | `npm run test:integracio` | El código real contra el Supabase real: login, crear partida, unirse, WebSocket, dos jugadas a la vez, final y ranking en directo. Lo que crea, lo borra |
 | Ensayo de carga | `npm run test:integracio` (`integracio/assaig.test.js`) | 5 partidas a la vez (10 jugadores con su WebSocket) jugando 3 veces más rápido de lo que dejan las reglas: no se pierde ni se pisa ninguna jugada y el final se guarda una sola vez |
 
 - **Lógica (`src/joc`):** se prueban los gráficos con semilla, el 70 % de aciertos siguiendo la tendencia y todas las reglas. Por ejemplo: dos jugadas en la misma casilla, robo acertado (+10), robo fallado (-5), robo con una apuesta menor, saldo insuficiente, jugada fuera de tiempo, empate por saldo y por casillas, y recarga después de varias horas. Se comprueba también que **nunca se modifica el estado recibido** (los objetos se congelan con `Object.freeze` en los tests).
 - **Servidor (`src/services`):**
   - `fetch` va simulado con `vi.fn()` y se comprueba la URL, el método, las cabeceras y el body de cada petición, además de qué se hace con la respuesta: errores, 401, un PATCH que devuelve `[]` y reintentos.
-  - `WebSocket` va simulado con una clase falsa (`FakeWebSocket`) y temporizadores falsos: join, heartbeat, mensajes, reconexión y cierre.
+  - `WebSocket` va simulado con una clase falsa (`FakeWebSocket`) y temporizadores falsos: join, heartbeat, mensajes, reconexión, cierre y ranking en directo.
   - `happy-dom` da `localStorage` y `location`.
 - Los tests unitarios usan **claves falsas** (`vitest.config.js`) y nunca llaman al Supabase real. Los de integración leen el `.env`.
-- La interfaz (`src/components`) no entra en el coverage, como pide el enunciado. Se ha probado a mano en el navegador; el detalle está en `pruebas.md`.
+- La interfaz (`src/components`) no entra en el coverage: se ha probado a mano en el navegador.
 
 ### CI/CD: no se publica nada si fallan los tests
 - **Antes del push:** el hook `.githooks/pre-push` ejecuta `npm run coverage`. Si falla, el push se cancela. `npm install` lo activa solo (script `prepare` → `git config core.hooksPath .githooks`).
@@ -184,21 +200,3 @@ npm run dev
 Para `npm run test:integracio` hacen falta también `TEST_EMAIL` y `TEST_PASSWORD` en el `.env`.
 
 **Claves:** el `.env` está en `.gitignore` y nunca se sube a GitHub. En Vercel van en Settings > Environment Variables (`VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY`). La clave es la **anon key**, que es pública y está protegida por RLS. Nunca se usa la `service_role`.
-
----
-
-## 7. Trampas (limitación conocida)
-Las reglas se ejecutan en el navegador y la semilla viaja en el JSON, así que alguien que sepa programar podría:
-- calcular el futuro de un gráfico antes de apostar (`generarGrafic(llavor).futurs`);
-- escribir un `estat` falso con un PATCH, porque las políticas RLS dejan modificar a cualquier usuario autenticado.
-
-El enunciado lo acepta (todo el juego va en el cliente). Para evitarlo, haría falta que el servidor guardara las semillas en secreto y validara las jugadas, por ejemplo con una Edge Function o una función de PostgreSQL.
-
-En el solitario, el resultado de cada apuesta se guarda **antes** de la animación, así que recargar la página a media apuesta no sirve para hacer trampa.
-
----
-
-## 8. Entrega
-- Enlace al repositorio: https://github.com/quiquealonso/parque
-- Enlace a Vercel: https://parque-three.vercel.app
-- Captura de los tests (`npm test`) y del coverage (`npm run coverage`).

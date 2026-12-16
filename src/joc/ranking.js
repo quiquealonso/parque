@@ -1,7 +1,8 @@
 // ranking.js — Fase 1 (plan.md, apartado 6 "Ranking")
 // Capa de LÓGICA pura: de las filas de Supabase a las dos tablas del ranking.
 // No modifica los arrays que recibe (copia con spread antes de ordenar).
-export { getRankingSolitari, getRanking1v1 }
+// actualitzarJugador/actualitzarPartida aplican UN cambio que llega por el WebSocket (ranking en directo).
+export { getRankingSolitari, getRanking1v1, actualitzarJugador, actualitzarPartida }
 
 // [Ranking] getRankingSolitari(): filas de "jugadors" ordenadas por aciertos, con el % de aciertos.
 //   → llama a:   nada
@@ -48,4 +49,24 @@ function getRanking1v1(partides) {
       ), {});
   // 2. Del objeto a un array ordenado
   return Object.values(taula).sort((a, b) => b.guanyades - a.guanyades);
+}
+
+// [Ranking en directo] actualitzarJugador(): aplica a la lista de jugadores una fila que ha cambiado
+//   (UPDATE) o que es nueva (INSERT). Devuelve una lista NUEVA. Si la fila no trae id (DELETE), no cambia.
+//   → llama a:   nada
+//   ← se usa en: escoltarRanking() (services/realtime.js)
+function actualitzarJugador(jugadors, fila) {
+  if (!fila.id) return jugadors;
+  return jugadors.some((j) => j.id === fila.id)
+    ? jugadors.map((j) => (j.id === fila.id ? { ...j, ...fila } : j))
+    : [...jugadors, fila];
+}
+
+// [Ranking en directo] actualitzarPartida(): añade una partida que acaba de terminar.
+//   Si ya estaba (llega dos veces), la sustituye. Las no acabadas no cuentan.
+//   → llama a:   nada
+//   ← se usa en: escoltarRanking() (services/realtime.js)
+function actualitzarPartida(partides, fila) {
+  if (!fila.acabada) return partides;
+  return [...partides.filter((p) => p.id !== fila.id), fila];
 }

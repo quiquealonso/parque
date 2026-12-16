@@ -5,7 +5,7 @@
 //   - las jugadas rechazadas lo son por una regla (casilla bloqueada, saldo...), nunca por un error,
 //   - el final se guarda UNA sola vez aunque lo intenten los dos,
 //   - los dos WebSocket de cada partida acaban viendo la última versión,
-//   - a ritmo humano, los 3 reintentos casi siempre bastan (menos de un 3 % de "massa vegades"),
+//   - a ritmo humano, los MAX_INTENTS (5) reintentos casi siempre bastan (menos de un 3 % de "massa vegades"),
 //   - ningún saldo queda negativo.
 // El usuario de prueba hace de todos los jugadores. Al final se borran las partidas.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -117,7 +117,7 @@ describe("ensayo: 5 partidas a la vez", () => {
       massa: acc.massa + (a.rebutjades[MASSA] || 0) + (b.rebutjades[MASSA] || 0),
     }), { guardades: 0, rebutjades: 0, massa: 0 });
     console.log(`ASSAIG: ${PARTIDES} partides, ${total.guardades} jugades guardades, ${total.rebutjades} rebutjades (${total.massa} per "massa vegades")`);
-    // A ritmo humano, los 3 reintentos casi siempre bastan: menos de un 3 % de "massa vegades"
+    // A ritmo humano, los MAX_INTENTS (5) reintentos casi siempre bastan: menos de un 3 % de "massa vegades"
     expect(total.massa / (total.guardades + total.rebutjades)).toBeLessThan(0.03);
   }, 120000);
 });

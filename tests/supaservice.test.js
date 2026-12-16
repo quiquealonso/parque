@@ -7,7 +7,7 @@ import {
   getTable, insertTable, patchTable, deleteTable, register, login, logout, getOrCreateJugador, sessioSubject,
   crearPartida, getPartidesEnEspera, unirsePartida, guardarAmbVersio,
   getJugadorsRanking, getPartidesAcabades,
-  TAULA_JUGADORS, ESPERA_MAXIMA,
+  TAULA_JUGADORS, ESPERA_MAXIMA, MAX_INTENTS,
 } from "../src/services/supaservice.js";
 
 const URL = "https://test.supabase.co";   // las claves falsas de vitest.config.js
@@ -269,11 +269,11 @@ describe("partidas 1 vs 1", () => {
       expect(body(2)).toEqual({ estat: { saldo: 60 }, versio: 5 });
     });
 
-    it("después de 3 intentos fallidos, se rinde con un Error", async () => {
+    it("después de MAX_INTENTS (5) intentos fallidos, se rinde con un Error", async () => {
       fetchMock.mockImplementation(async (url, opcions) =>
         opcions.method === "PATCH" ? resposta(200, []) : resposta(200, [fila(9, 0)]));
       await expect(guardarAmbVersio(fila(3, 100), sumar10)).rejects.toThrow("massa vegades");
-      expect(fetchMock.mock.calls.filter(([, o]) => o.method === "PATCH")).toHaveLength(3);
+      expect(fetchMock.mock.calls.filter(([, o]) => o.method === "PATCH")).toHaveLength(MAX_INTENTS);
     });
 
     it("si la jugada ya no vale sobre la fila nueva, el Error de calcularCanvis llega a quien llama", async () => {

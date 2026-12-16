@@ -18,7 +18,7 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY;
 const TAULA_JUGADORS = "jugadors";
 const TAULA_PARTIDES = "partides";
 
-const MAX_INTENTS = 3;               // reintentos si el rival guarda antes (plan.md, apartado 5)
+const MAX_INTENTS = 5;               // reintentos si el rival guarda antes (plan.md decía 3; subido a 5 por la latencia de Supabase)
 const ESPERA_MAXIMA = 10 * 60000;    // en espera solo salen las partidas de los últimos 10 minutos
 
 // Sesión: el id del usuario con login, o null. Quien se suscribe (navbar, solitario) se entera
@@ -211,7 +211,7 @@ async function unirsePartida(partida, jugador) {
 //   y puede lanzar un Error si la jugada ya no vale.
 //   1. PATCH ?id=eq.X&versio=eq.N enviando versio N+1.
 //   2. Si devuelve [], el rival ha guardado antes: se lee la fila nueva y se vuelve a calcular.
-//   3. Máximo 3 intentos.
+//   3. Máximo MAX_INTENTS (5) intentos.
 //   → llama a:   patchTable(), getTable() (este fichero)
 //   ← se usa en: jugar() y acabar() (components/partida_page.js)
 async function guardarAmbVersio(partida, calcularCanvis) {
@@ -231,7 +231,7 @@ async function guardarAmbVersio(partida, calcularCanvis) {
 
 // [Fase 6] getJugadorsRanking(): todas las filas de "jugadors" con lo que pide el ranking del solitario.
 //   → llama a:   getTable() (este fichero)
-//   ← se usa en: rankingPage() y el resumen de #/inici (components/ranking.js) → getRankingSolitari()
+//   ← se usa en: escoltarRanking() (services/realtime.js): lectura inicial y al reconectar
 function getJugadorsRanking() {
   return getTable(TAULA_JUGADORS, { select: "id,nom,encerts,jugades" });
 }
@@ -239,7 +239,7 @@ function getJugadorsRanking() {
 // [Fase 6] getPartidesAcabades(): las partidas acabadas (el ranking 1 vs 1 se calcula con reduce).
 //   Solo se piden las columnas que hacen falta: guanyador, acabada y estat (los nombres van dentro).
 //   → llama a:   getTable() (este fichero)
-//   ← se usa en: rankingPage() y el resumen de #/inici (components/ranking.js) → getRanking1v1()
+//   ← se usa en: escoltarRanking() (services/realtime.js): lectura inicial y al reconectar
 function getPartidesAcabades() {
   return getTable(TAULA_PARTIDES, { select: "id,guanyador,acabada,estat", acabada: "is.true" });
 }

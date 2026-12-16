@@ -1,5 +1,30 @@
 # Pruebas — Parqué
 
+## 2026-12-16 23:30 — Ranking en directo y límite de login para la demo
+### Probado
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Límite "sign-ups and sign-ins" | Supabase > Authentication > Rate Limits | ✅ 30 → **100** cada 5 min por IP (comprobado tras recargar) |
+| Publicación Realtime | SQL Editor | ✅ `jugadors` y `partides` en `supabase_realtime` |
+| Tests unitarios | `npm run coverage` | ✅ 137 tests, 100 % (nuevos: escoltarCanvis, escoltarRanking, actualitzarJugador, actualitzarPartida) |
+| Ranking en directo contra Supabase | `integracio/ranking.test.js` | ✅ una apuesta del solitario (PATCH jugadors) y una partida que acaba aparecen en el ranking SIN recargar |
+| Página #/ranking | navegador | ✅ carga sin errores nuevos |
+| Ensayo de carga | `integracio/assaig.test.js` ×5 | ⚠️ 1-5 "massa vegades" por ensayo (~3,5 %); antes 0-1 |
+| Latencia de Supabase ahora | 15 GET | mediana 238 ms, p90 343 ms (antes 180 / 210) |
+| A/B con el código anterior (commit 88c0b83) | mismo ensayo ×2 | ⚠️ igual (2 y 3 "massa vegades"): la causa es la latencia, no el ranking en directo |
+| Ensayo con MAX_INTENTS = 5 | `integracio/assaig.test.js` ×3 | ✅ 1, 0 y 0 "massa vegades" (1 de 240 jugadas, 0,4 %) |
+
+### Problemas detectados
+- El ranking no se actualizaba hasta recargar la página.
+- Con la latencia actual de Supabase, el máximo de 3 reintentos se queda corto más a menudo (~3,5 % de las jugadas en el ensayo, que juega 3 veces más rápido que una persona).
+
+### Arreglado
+- `supaservice.js`: `MAX_INTENTS` de 3 a 5 (decidido contigo; el plan decía 3).
+- `realtime.js`: `escoltarCanvis` genérico; `escoltarPartida` y el nuevo `escoltarRanking` se montan encima. El ranking (página y resumen de #/inici) se repinta al momento.
+
+### Lo que tienes que hacer tú
+- Después de la demo, si quieres, volver a bajar el límite de login a 30.
+
 ## 2026-12-16 22:30 — Despliegue (fase 7) y ensayo con varios jugadores (fase 8)
 ### Probado
 | Qué | Cómo | Resultado |
